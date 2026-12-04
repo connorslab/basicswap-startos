@@ -158,6 +158,5 @@ def configure(host, port, path=CONFIG):
     wallet_config = path.parent / "monero" / "monero_wallet.conf"
     managed = ("daemon-ssl=", "daemon-ssl-ca-certificates=", "daemon-ssl-allow-any-cert=")
     lines = [line for line in wallet_config.read_text().splitlines() if not line.startswith(managed)]
-    lines.extend(("daemon-ssl=enabled", "daemon-ssl-ca-certificates=/etc/ssl/certs/ca-certificates.crt"))
     atomic_file(wallet_config, "\n".join(lines) + "\n")
     atomic_file(path, json.dumps(config, indent=2) + "\n")

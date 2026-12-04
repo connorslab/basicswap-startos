@@ -33,7 +33,7 @@ const marketFeedIsolation = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const marketMaker = VersionInfo.of({
   version: '0.1.0:4',
   releaseNotes: {
     en_US: 'Restore the automated market maker controls in the BasicSwap web interface.',
@@ -41,7 +41,15 @@ const current = VersionInfo.of({
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:5',
+  releaseNotes: {
+    en_US: 'Restore Monero wallet synchronization and show the wallet’s scan progress against the chain tip.',
+  },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker],
 })

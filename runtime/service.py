@@ -6,6 +6,7 @@ import os
 import re
 import secrets
 import signal
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -14,6 +15,7 @@ import urllib.parse
 import urllib.request
 
 from basicswap.util.rfc2440 import verify_rfc2440_password
+from monero_relay import PORT as MONERO_RELAY_PORT
 from setup_wallets import (CONFIG, DATA, PYTHON, READY, ROOT, WALLET_PASS, WEB_PASS,
                           atomic_file, configure, endpoint, initialize, read_password, verified_height)
 
@@ -72,6 +74,8 @@ def health():
         raise RuntimeError("BTC/XBT enabled. Monero RPC unavailable at startup; restart after it recovers.")
     for coin in ("BTC", "XBT", "XMR"):
         info = coins.get(coin, {})
+        if coin == "XMR" and not info.get("wallet_synced"):
+            raise RuntimeError("Monero wallet scan is behind or unavailable.")
         if (info.get("locked", True) or info.get("expected_seed") is not True
                 or float(info.get("synced") or 0) < 99.99):
             raise RuntimeError("Wallet synchronizing: " + coin)
@@ -119,12 +123,13 @@ def has_monero_swaps():
         """, (int(time.time()),)).fetchone() is not None
 
 
-def native_start_args():
+def native_start_args(start_relay):
     host, port = endpoint()
     validation = ROOT / "verified-xmr-endpoint"
     degraded = ROOT / "monero-degraded"
     if not READY.exists():
         height = verified_height(host, port)
+        start_relay(host, port)
         initialize(host, port, height)
         atomic_file(validation, json.dumps([host, port]))
         return []
@@ -142,20 +147,24 @@ def native_start_args():
         if previous != [host, port]:
             try:
                 verified_height(*previous)
-                print("New Monero endpoint unavailable; running with the previously verified endpoint.")
-                degraded.unlink(missing_ok=True)
-                return []
             except (OSError, ValueError, KeyError, RuntimeError):
                 pass
+            else:
+                print("New Monero endpoint unavailable; running with the previously verified endpoint.")
+                degraded.unlink(missing_ok=True)
+                start_relay(*previous)
+                return []
         atomic_file(degraded, "unavailable\n")
         if has_monero_swaps():
             print("Monero endpoint unavailable; retaining native retry for an existing Monero swap.")
+            start_relay(*previous)
             return []
         print("Monero endpoint unavailable. Starting BTC/XBT; restart to re-enable Monero.")
         return ["--withoutcoin=monero"]
     configure(host, port)
     atomic_file(validation, json.dumps([host, port]))
     degraded.unlink(missing_ok=True)
+    start_relay(host, port)
     return []
 
 
@@ -163,10 +172,6 @@ def start():
     ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
     lock = (ROOT / ".service.lock").open("a")
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    run_args = native_start_args()
-    pending = ROOT / ".web-password.pending"
-    if pending.is_file() and verify_rfc2440_password(json.loads(CONFIG.read_text())["client_auth_hash"], read_password(pending)):
-        os.replace(pending, WEB_PASS)
     services = []
     stopping = False
 
@@ -176,7 +181,24 @@ def start():
 
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
+
+    def start_relay(host, port):
+        child = subprocess.Popen([PYTHON, "/opt/runtime/monero_relay.py", f"{host}:{port}"])
+        services.append(child)
+        deadline = time.monotonic() + 10
+        while child.poll() is None and time.monotonic() < deadline and not stopping:
+            try:
+                with socket.create_connection(("127.0.0.1", MONERO_RELAY_PORT), timeout=0.25):
+                    return
+            except OSError:
+                time.sleep(0.1)
+        raise RuntimeError("Monero wallet transport unavailable.")
+
     try:
+        run_args = native_start_args(start_relay)
+        pending = ROOT / ".web-password.pending"
+        if pending.is_file() and verify_rfc2440_password(json.loads(CONFIG.read_text())["client_auth_hash"], read_password(pending)):
+            os.replace(pending, WEB_PASS)
         services.append(subprocess.Popen([PYTHON, "-m", "basicswap.bin.run", "--mainnet",
                                           "--datadir=" + str(DATA), *run_args]))
         services.append(subprocess.Popen([PYTHON, "/opt/runtime/gateway.py"]))
