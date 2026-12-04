@@ -138,9 +138,29 @@ const unlockWallets = sdk.Action.withInput(
   },
 )
 
+const backupGuide = sdk.Action.withoutInput(
+  'wallet-backup-guide',
+  async () => ({
+    name: 'Back up wallets',
+    description: 'Find the encrypted recovery download and the full service backup.',
+    warning: null,
+    allowedStatuses: 'any',
+    group: null,
+    visibility: 'enabled',
+    access: 'user',
+  }),
+  async () => ({
+    version: '1',
+    title: 'Back up your BasicSwap wallets',
+    message: 'Open BasicSwap and choose Wallets → Back up wallets → Download encrypted backup. Save the wallet password separately using Actions → Show wallet password. For swap records, signed refunds and your Nostr identity, include BasicSwap in a StartOS backup.',
+    result: null,
+  }),
+)
+
 export const actions = sdk.Actions.of()
   .addAction(passwordAction('web-password'))
   .addAction(passwordAction('rotate-web-password'))
   .addAction(passwordAction('wallet-password'))
   .addAction(unlockWallets)
+  .addAction(backupGuide)
   .addAction(setMoneroEndpoint)

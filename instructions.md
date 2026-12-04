@@ -18,7 +18,17 @@ BasicSwap uses the local Particl wallet to derive swap and messaging keys. The w
 
 ## Backups and recovery
 
-Back up the full BasicSwap service using StartOS. Keep the backup credential securely and keep any recovery words private. The mnemonic can recover deterministic wallet keys. The swap database also holds negotiation history and signed refund data, and the service has a separate Nostr identity. Recovery of a trade that began after a particular backup may need newer state.
+Open **Wallets → Back up wallets → Download encrypted backup** in BasicSwap. Save the file and keep the wallet password separately. Use **Actions → Show wallet password** in StartOS to retrieve it. The file protects the wallet recovery words and the original Monero scan height.
+
+To see the words on the server, SSH into StartOS from a private terminal, then run these commands one at a time. The first opens the BasicSwap service shell. The second asks for confirmation before displaying the words. Record them in order, together with the Monero restore height, then exit the shell. [Start9's service terminal instructions](https://docs.start9.com/start-os/0.4.0.x/service-containers.html)
+
+```sh
+start-cli package attach basicswap -n basicswap
+bsx-admin recovery-phrase
+exit
+```
+
+Back up the full BasicSwap service using StartOS as well. That backup includes the Nostr identity, swap database and signed refunds. A seed phrase alone cannot recover an in-progress trade. Keep the StartOS backup credential securely.
 
 For an orderly migration, settle or refund open swaps and withdraw outstanding offers, take a current backup, then shut down the old instance before starting the restored one. Unlock the restored wallets and check the market, balances, and swap history before trading. Inspect each swap independently if the backup predates a live trade.
 

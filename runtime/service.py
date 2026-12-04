@@ -16,6 +16,7 @@ import urllib.request
 
 from basicswap.util.rfc2440 import verify_rfc2440_password
 from monero_relay import PORT as MONERO_RELAY_PORT
+from recovery import show_recovery
 from setup_wallets import (CONFIG, DATA, PYTHON, READY, ROOT, WALLET_PASS, WEB_PASS,
                           atomic_file, configure, endpoint, initialize, read_password, verified_height)
 
@@ -219,6 +220,8 @@ def main():
     cmd = sys.argv[1] if len(sys.argv) == 2 else ""
     if cmd in ("web-password", "wallet-password"):
         print(read_password(WEB_PASS if cmd == "web-password" else WALLET_PASS))
+    elif cmd == "recovery-phrase":
+        show_recovery()
     elif cmd == "start":
         start()
     elif cmd == "health":

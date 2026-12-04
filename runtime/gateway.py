@@ -9,6 +9,11 @@ from aiohttp import ClientError, ClientSession, ClientTimeout, DummyCookieJar, W
 from multidict import CIMultiDict
 from yarl import URL
 
+if __package__:
+    from . import backup_web
+else:
+    import backup_web
+
 
 STATE = Path("/data/orderbook")
 HTTP = "http://127.0.0.1:12700"
@@ -107,6 +112,8 @@ async def serve(request):
     require_browser_origin(request)
     client = request.app[CLIENT]
     try:
+        if request.path == "/wallets/recovery-backup":
+            return await backup_web.download(request, client, HTTP)
         if request.path == "/ws":
             return await live_updates(request)
         headers = proxy_headers(request.headers)
@@ -142,6 +149,7 @@ async def lifespan(app):
 
 def application():
     app = web.Application(client_max_size=10 * 1024 * 1024)
+    app[backup_web.EXPORT_LOCK] = asyncio.Lock()
     app.cleanup_ctx.append(lifespan)
     app.router.add_route("*", "/{path:.*}", serve)
     return app

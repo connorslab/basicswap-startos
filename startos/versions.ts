@@ -41,7 +41,7 @@ const marketMaker = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const moneroSync = VersionInfo.of({
   version: '0.1.0:5',
   releaseNotes: {
     en_US: 'Restore Monero wallet synchronization and show the wallet’s scan progress against the chain tip.',
@@ -49,7 +49,15 @@ const current = VersionInfo.of({
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:6',
+  releaseNotes: {
+    en_US: 'Download an encrypted recovery backup from Wallets. The server owner can also view the original recovery words and Monero restore height in a private terminal.',
+  },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync],
 })

@@ -21,6 +21,7 @@ RUN cd /opt/basicswap && git apply /tmp/build/patches/nostr-local-sender.patch &
     git apply /tmp/build/patches/startos-same-origin-ws.patch && \
     git apply /tmp/build/patches/startos-internal-particl.patch && \
     git apply /tmp/build/patches/startos-mobile-wallets.patch && \
+    git apply /tmp/build/patches/wallet-recovery-backup.patch && \
     git apply /tmp/build/patches/startos-xbt-price-chart.patch && git apply /tmp/build/patches/startos-amm-worker.patch && \
     git apply /tmp/build/patches/startos-monero-sync.patch
 
