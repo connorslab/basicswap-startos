@@ -1,5 +1,5 @@
 diff --git a/basicswap/ui/page_amm.py b/basicswap/ui/page_amm.py
-index 1512a7b..e0ba1b7 100644
+index 1512a7b..659258f 100644
 --- a/basicswap/ui/page_amm.py
 +++ b/basicswap/ui/page_amm.py
 @@ -13,10 +13,14 @@ import subprocess
@@ -33,9 +33,11 @@ index 1512a7b..e0ba1b7 100644
  
  
  def log_capture_thread(process, swap_client, api_token):
-@@ -143,47 +150,27 @@ def log_capture_thread(process, swap_client, api_token):
+@@ -142,48 +149,29 @@ def log_capture_thread(process, swap_client, api_token):
+         except Exception as e:
              swap_client.log.error(f"Error capturing AMM log: {str(e)}")
  
++    process.stdout.close()
      with amm_log_lock:
 -        amm_status = "stopped"
 -        amm_log_buffer.append("AMM process has stopped.")
@@ -93,7 +95,7 @@ index 1512a7b..e0ba1b7 100644
  def kill_existing_amm_processes(swap_client):
      """Kill any existing AMM processes"""
      existing_pids = check_existing_amm_processes()
-@@ -199,6 +186,8 @@ def kill_existing_amm_processes(swap_client):
+@@ -199,6 +187,8 @@ def kill_existing_amm_processes(swap_client):
              import os
              import signal
  
@@ -102,7 +104,7 @@ index 1512a7b..e0ba1b7 100644
              os.kill(pid, signal.SIGTERM)
  
              import time
-@@ -206,9 +195,9 @@ def kill_existing_amm_processes(swap_client):
+@@ -206,9 +196,9 @@ def kill_existing_amm_processes(swap_client):
              time.sleep(1)
  
              try:
@@ -115,7 +117,7 @@ index 1512a7b..e0ba1b7 100644
              except ProcessLookupError:
                  pass
  
-@@ -239,12 +228,18 @@ def kill_existing_amm_processes(swap_client):
+@@ -239,12 +229,18 @@ def kill_existing_amm_processes(swap_client):
      return True, "No AMM processes needed termination"
  
  
@@ -134,7 +136,7 @@ index 1512a7b..e0ba1b7 100644
      amm_debug = debug
  
      existing_pids = check_existing_amm_processes()
-@@ -283,10 +278,9 @@ def start_amm_process(
+@@ -283,10 +279,9 @@ def start_amm_process(
          with open(config_path, "w") as f:
              json.dump(default_config, f, indent=4)
  
@@ -146,7 +148,7 @@ index 1512a7b..e0ba1b7 100644
          "--host",
          host,
          "--port",
-@@ -339,9 +333,13 @@ def start_amm_process(
+@@ -339,9 +334,13 @@ def start_amm_process(
  
          return True, f"AMM process started with PID {amm_process.pid}"
      except Exception as e:
@@ -160,7 +162,7 @@ index 1512a7b..e0ba1b7 100644
  def start_amm_process_force(
      swap_client, host, port, config_file=None, state_file=None, debug=False
  ):
-@@ -358,6 +356,7 @@ def start_amm_process_force(
+@@ -358,6 +357,7 @@ def start_amm_process_force(
      return start_amm_process(swap_client, host, port, config_file, state_file, debug)
  
  
@@ -168,7 +170,7 @@ index 1512a7b..e0ba1b7 100644
  def stop_amm_process(swap_client=None):
      """Stop the AMM process and any orphaned processes"""
      global amm_status, amm_process
-@@ -631,8 +630,8 @@ def page_amm(self, _, post_string):
+@@ -631,8 +631,8 @@ def page_amm(self, _, post_string):
      config_exists = os.path.exists(config_path)
      state_exists = os.path.exists(state_path)
  
