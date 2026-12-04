@@ -1,0 +1,7 @@
+node_modules/
+javascript/
+docker-images/
+ncc-cache/
+*.s9pk
+__pycache__/
+*.pyc

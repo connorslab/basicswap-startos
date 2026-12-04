@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+case "${0##*/}" in
+    bsx-health) exec /opt/venv/bin/python /opt/runtime/service.py health "$@" ;;
+    bsx-admin) exec /opt/venv/bin/python /opt/runtime/service.py "$@" ;;
+    bsx-start|bsx-orderbook) exec /opt/venv/bin/python /opt/runtime/service.py start ;;
+    *) exit 2 ;;
+esac

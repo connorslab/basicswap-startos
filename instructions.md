@@ -1,0 +1,25 @@
+# BasicSwap for StartOS
+
+This private beta runs BasicSwap on x86_64 StartOS 0.4. It targets the XBT/BTC and XBT/XMR markets. Each installation creates separate wallets. The package uses Nostr for the order book and encrypted peer messages.
+
+## Open the service
+
+1. Sideload the signed beta package and start **BasicSwap**.
+2. In **Actions**, show the website password. Select **Open UI** and sign in. Your browser keeps its session as you navigate.
+3. In **Actions**, show the wallet password and store it privately. Use **Unlock wallets** after a service restart. Unlock the wallets before using **Rotate website password** so BasicSwap can update its sign-in settings. Wallet encryption and website sign-in use different passwords.
+4. In **Wallets**, check that Bitcoin Blake2b (XBT), Bitcoin (BTC), and Monero (XMR) report the expected network and sync status before depositing funds. StartOS can show the interface while the wallets are still connecting.
+5. To create an offer, choose the market and enter its amounts. **Public Network** is the recipient for a public order. **New Address** creates a local messaging identity for the sender. Review the terms, including auto-accept, before publishing.
+
+## Connections
+
+BTC and XBT light wallets connect to their respective Electrum networks. The package also runs its own Monero wallet RPC. Use **Set Monero daemon** to choose a restricted HTTPS Monero node. A remote chain backend can associate wallet requests with this service.
+
+BasicSwap uses the local Particl wallet to derive swap and messaging keys. The wallet component runs offline at genesis. It does not download a Particl blockchain, peer for Particl, or relay the order book. The browser and live updates share the StartOS service address. Wallet RPC stays inside the service.
+
+## Backups and recovery
+
+Back up the full BasicSwap service using StartOS. Keep the backup credential securely and keep any recovery words private. The mnemonic can recover deterministic wallet keys. The swap database also holds negotiation history and signed refund data, and the service has a separate Nostr identity. Recovery of a trade that began after a particular backup may need newer state.
+
+For an orderly migration, settle or refund open swaps and withdraw outstanding offers, take a current backup, then shut down the old instance before starting the restored one. Unlock the restored wallets and check the market, balances, and swap history before trading. Inspect each swap independently if the backup predates a live trade.
+
+This is a private test build. Use disposable wallets for initial testing.
