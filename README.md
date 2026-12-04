@@ -1,6 +1,6 @@
 # BasicSwap for StartOS
 
-Private x86_64 beta for StartOS 0.4. Operators can trade Bitcoin Blake2b (XBT) against Bitcoin (BTC) or Monero (XMR) from a phone or desktop. The [operator instructions](instructions.md) cover setup, wallet unlock, and recovery.
+Testing beta for x86_64 StartOS 0.4. Operators can trade Bitcoin Blake2b (XBT) against Bitcoin (BTC) or Monero (XMR) from a phone or desktop. The [operator instructions](instructions.md) cover setup, wallet unlock, and recovery.
 
 ## What runs on the device
 
@@ -10,7 +10,7 @@ Private x86_64 beta for StartOS 0.4. Operators can trade Bitcoin Blake2b (XBT) a
 - The local Particl wallet supplies deterministic keys for BasicSwap. Its daemon starts at genesis with networking disabled. A Linux process filter also blocks outgoing socket connections from that daemon. The wallet and offer screens expose BTC, XBT and XMR. The package rejects requests to deposit or trade using its internal Particl wallet.
 - Each install initializes a fresh encrypted wallet set in the StartOS service volume. An authenticated WebSocket proxy shares the browser session with BasicSwap. Its allowed origins come from the service addresses registered with StartOS. To rotate the website password, unlock the wallets first so BasicSwap can open its native settings page.
 
-## Build the private package
+## Build the testing beta
 
 Use an x86_64 Linux builder with Node.js, npm, the StartOS CLI, and an OCI container builder. The initial release targets StartOS 0.4.0.4. Keep the beta signing identity outside the repository and reuse it when signing updates.
 

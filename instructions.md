@@ -1,10 +1,10 @@
 # BasicSwap for StartOS
 
-This private beta runs BasicSwap on x86_64 StartOS 0.4. It targets the XBT/BTC and XBT/XMR markets. Each installation creates separate wallets. The package uses Nostr for the order book and encrypted peer messages.
+This testing beta runs BasicSwap on x86_64 StartOS 0.4. It targets the XBT/BTC and XBT/XMR markets. Each installation creates separate wallets. The package uses Nostr for the order book and encrypted peer messages.
 
 ## Open the service
 
-1. Sideload the signed beta package and start **BasicSwap**.
+1. Install **BasicSwap** from the testing registry or sideload the signed package, then start the service.
 2. In **Actions**, show the website password. Select **Open UI** and sign in. Your browser keeps its session as you navigate.
 3. In **Actions**, show the wallet password and store it privately. Use **Unlock wallets** after a service restart. Unlock the wallets before using **Rotate website password** so BasicSwap can update its sign-in settings. Wallet encryption and website sign-in use different passwords.
 4. In **Wallets**, check that Bitcoin Blake2b (XBT), Bitcoin (BTC), and Monero (XMR) report the expected network and sync status before depositing funds. StartOS can show the interface while the wallets are still connecting.
@@ -22,4 +22,4 @@ Back up the full BasicSwap service using StartOS. Keep the backup credential sec
 
 For an orderly migration, settle or refund open swaps and withdraw outstanding offers, take a current backup, then shut down the old instance before starting the restored one. Unlock the restored wallets and check the market, balances, and swap history before trading. Inspect each swap independently if the backup predates a live trade.
 
-This is a private test build. Use disposable wallets for initial testing.
+Use disposable wallets for initial testing.

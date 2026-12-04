@@ -17,7 +17,7 @@ const walletLayout = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const priceChart = VersionInfo.of({
   version: '0.1.0:2',
   releaseNotes: {
     en_US: 'Add the Bitcoin Blake2b price chart and remove the internal Particl wallet from market prices.',
@@ -25,4 +25,12 @@ const current = VersionInfo.of({
   migrations: {},
 })
 
-export const versionGraph = VersionGraph.of({ current, other: [initial, walletLayout] })
+const current = VersionInfo.of({
+  version: '0.1.0:3',
+  releaseNotes: {
+    en_US: 'A price history request can fail while charts for the other markets continue to load.',
+  },
+  migrations: {},
+})
+
+export const versionGraph = VersionGraph.of({ current, other: [initial, walletLayout, priceChart] })

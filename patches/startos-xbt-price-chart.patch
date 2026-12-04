@@ -50,8 +50,83 @@ index 81f28a4..734865d 100644
  
      rv = {}
      for k, v in historical_data.items():
+diff --git a/basicswap/static/js/modules/api-manager.js b/basicswap/static/js/modules/api-manager.js
+index 7a8983b..478538a 100644
+--- a/basicswap/static/js/modules/api-manager.js
++++ b/basicswap/static/js/modules/api-manager.js
+@@ -4,6 +4,8 @@ const ApiManager = (function() {
+         isInitialized: false
+     };
+ 
++    const pendingHistory = new Map();
++
+     function getConfig() {
+         return window.config || window.ConfigManager || {
+             requestTimeout: 60000,
+@@ -283,40 +285,27 @@ const ApiManager = (function() {
+                 coinSymbols = [coinSymbols];
+             }
+ 
+-            return this.rateLimiter.queueRequest('prices', async () => {
+-                try {
+-                    let days;
+-                    if (resolution === 'day') {
+-                        days = 1;
+-                    } else if (resolution === 'year') {
+-                        days = 365;
+-                    } else {
+-                        days = 180;
+-                    }
+-
+-                    const response = await this.makeRequest('/json/coinhistory', 'POST', {}, {
+-                        coins: coinSymbols.join(','),
+-                        days: days,
+-                        source: 'coingecko.com',
+-                        ttl: 3600
+-                    });
+-
+-                    if (!response) {
+-                        console.error('No response from backend');
+-                        throw new Error('Invalid response from backend');
+-                    }
+-
+-                    if (!response.data) {
+-                        console.error('Response missing data field:', response);
+-                        throw new Error('Invalid response from backend');
+-                    }
+-
+-                    return response.data;
+-                } catch (error) {
+-                    console.error('Error fetching historical data:', error);
+-                    throw error;
+-                }
+-            });
++            const coins = coinSymbols.join(',');
++            const days = { day: 1, sixMonths: 180, year: 365 }[resolution];
++            if (!days) throw new Error('Unknown historical price range');
++            const key = `${coins}:${days}`;
++            if (pendingHistory.has(key)) return pendingHistory.get(key);
++
++            // A failing market must not block another asset or the next attempt.
++            const request = fetch('/json/coinhistory', {
++                method: 'POST',
++                credentials: 'same-origin',
++                headers: { 'Content-Type': 'application/json' },
++                body: JSON.stringify({ coins, days, ttl: 3600 }),
++                signal: AbortSignal.timeout(15000)
++            }).then(async response => {
++                if (!response.ok) throw new Error(`Price history returned HTTP ${response.status}`);
++                const result = await response.json();
++                if (!result.data) throw new Error('Missing historical prices');
++                return result.data;
++            }).finally(() => pendingHistory.delete(key));
++            pendingHistory.set(key, request);
++            return request;
+         },
+ 
+         dispose: function() {
 diff --git a/basicswap/static/js/pages/offers-pricechart.js b/basicswap/static/js/pages/offers-pricechart.js
-index 43abd16..8884e47 100644
+index 43abd16..0353252 100644
 --- a/basicswap/static/js/pages/offers-pricechart.js
 +++ b/basicswap/static/js/pages/offers-pricechart.js
 @@ -92,7 +92,7 @@ const api = {
@@ -63,8 +138,14 @@ index 43abd16..8884e47 100644
          if (!Array.isArray(coinSymbols)) {
              coinSymbols = [coinSymbols];
          }
-@@ -106,14 +106,14 @@ const api = {
+@@ -100,20 +100,16 @@ const api = {
+         const results = {};
  
+         try {
+-            if (!NetworkManager.isOnline()) {
+-                throw new Error('Network is offline');
+-            }
+-
              const historicalData = await Api.fetchHistoricalData(
                  coinSymbols,
 -                window.config.currentResolution
@@ -72,7 +153,8 @@ index 43abd16..8884e47 100644
              );
  
              Object.keys(historicalData).forEach(coin => {
-                 if (historicalData[coin]) {
+-                if (historicalData[coin]) {
++                if (Array.isArray(historicalData[coin]) && historicalData[coin].length >= 2) {
                      results[coin] = historicalData[coin];
  
 -                    const cacheKey = `historical_${coin}_${window.config.currentResolution}`;
@@ -80,16 +162,19 @@ index 43abd16..8884e47 100644
                      CacheManager.set(cacheKey, historicalData[coin], 'historical');
                  }
              });
-@@ -125,7 +125,7 @@ const api = {
-             NetworkManager.handleNetworkError(error);
+@@ -122,10 +118,8 @@ const api = {
+         } catch (error) {
+             console.error('Error fetching historical data:', error);
  
+-            NetworkManager.handleNetworkError(error);
+-
              for (const coin of coinSymbols) {
 -                const cacheKey = `historical_${coin}_${window.config.currentResolution}`;
 +                const cacheKey = `historical_${coin}_${resolution}`;
                  const cachedData = CacheManager.get(cacheKey);
                  if (cachedData) {
                      results[coin] = cachedData.value;
-@@ -194,7 +194,7 @@ const ui = {
+@@ -194,7 +188,7 @@ const ui = {
        }
      }
  
@@ -98,7 +183,7 @@ index 43abd16..8884e47 100644
      volume24h = (data.total_volume !== undefined && data.total_volume !== null) ? data.total_volume : null;
      if (isNaN(priceUSD) || isNaN(priceBTC)) {
        throw new Error(`Invalid numeric values in data for ${coin}`);
-@@ -672,6 +672,14 @@ destroyChart: function() {
+@@ -672,6 +666,14 @@ destroyChart: function() {
        }
  
        rawDataPoints.sort((a, b) => a.time - b.time);
@@ -113,7 +198,7 @@ index 43abd16..8884e47 100644
  
        let preparedData = [];
  
-@@ -753,17 +761,27 @@ destroyChart: function() {
+@@ -753,61 +755,51 @@ destroyChart: function() {
      return hourlyData;
    },
  
@@ -123,7 +208,9 @@ index 43abd16..8884e47 100644
 +    const requestId = ++this.requestId;
 +    const selectedRange = window.config.currentResolution;
 +    const coinChanged = this.currentCoin !== coinSymbol;
++    const selectionChanged = coinChanged || this.currentRange !== selectedRange;
 +    this.currentCoin = coinSymbol;
++    this.currentRange = selectedRange;
 +    const source = document.getElementById('xbt-history-source');
 +    const coverage = document.getElementById('xbt-history-coverage');
 +    if (source) source.hidden = coinSymbol !== 'XBT';
@@ -132,9 +219,16 @@ index 43abd16..8884e47 100644
        if (!chartModule.chart) {
          chartModule.initChart();
        }
-       const currentChartData = chartModule.chart?.data?.datasets[0]?.data || [];
+-      const currentChartData = chartModule.chart?.data?.datasets[0]?.data || [];
 -      if (currentChartData.length === 0) {
-+      if (coinChanged || currentChartData.length === 0) {
++      if (selectionChanged && this.chart) {
++        const dataset = this.chart.data.datasets[0];
++        dataset.label = `${coinSymbol} Price (USD)`;
++        dataset.data = [];
++        this.chart.update('none');
++        this.hideNoDataMessage();
++      }
++      if (!this.chart?.data?.datasets[0]?.data?.length) {
          chartModule.showChartLoader();
        }
        chartModule.loadStartTime = Date.now();
@@ -143,38 +237,60 @@ index 43abd16..8884e47 100644
        const cachedData = !forceRefresh ? CacheManager.get(cacheKey) : null;
        let data;
        if (cachedData && Object.keys(cachedData.value).length > 0) {
-@@ -774,7 +792,8 @@ destroyChart: function() {
-             throw new Error('Network is offline');
-           }
- 
+         data = cachedData.value;
+       } else {
+-        try {
+-          if (!NetworkManager.isOnline()) {
+-            throw new Error('Network is offline');
+-          }
+-
 -          const allData = await api.fetchHistoricalDataXHR([coinSymbol]);
-+          const allData = await api.fetchHistoricalDataXHR([coinSymbol], selectedRange);
-+          if (requestId !== this.requestId) return;
-           data = allData[coinSymbol];
- 
-           if (!data || (Array.isArray(data) && data.length === 0) || Object.keys(data).length === 0) {
-@@ -789,11 +808,6 @@ destroyChart: function() {
-         } catch (error) {
-           NetworkManager.handleNetworkError(error);
- 
+-          data = allData[coinSymbol];
+-
+-          if (!data || (Array.isArray(data) && data.length === 0) || Object.keys(data).length === 0) {
+-            console.warn(`No price data available for ${coinSymbol}`);
+-            chartModule.hideChartLoader();
+-            chartModule.showNoDataMessage(coinSymbol);
+-            chartModule.hasChartData = false;
+-            return;
+-          }
+-
+-          CacheManager.set(cacheKey, data, 'chart');
+-        } catch (error) {
+-          NetworkManager.handleNetworkError(error);
+-
 -          if (error.message.includes('429') && currentChartData.length > 0) {
 -            console.warn(`Rate limit hit for ${coinSymbol}, maintaining current chart`);
 -            chartModule.hideChartLoader();
 -            return;
 -          }
-           const expiredCache = localStorage.getItem(cacheKey);
-           if (expiredCache) {
-             try {
-@@ -807,7 +821,7 @@ destroyChart: function() {
-           }
+-          const expiredCache = localStorage.getItem(cacheKey);
+-          if (expiredCache) {
+-            try {
+-              const parsedCache = JSON.parse(expiredCache);
+-              data = parsedCache.value;
+-            } catch (cacheError) {
+-              throw error;
+-            }
+-          } else {
+-            throw error;
+-          }
++        const allData = await api.fetchHistoricalDataXHR([coinSymbol], selectedRange);
++        if (requestId !== this.requestId) return;
++        data = allData[coinSymbol];
++        if (!data || !data.length) {
++          this.showNoDataMessage(coinSymbol);
++          this.hasChartData = false;
++          return;
          }
++        CacheManager.set(cacheKey, data, 'chart');
        }
 -      if (chartModule.currentCoin !== coinSymbol) {
 +      if (coinChanged) {
          chartModule.destroyChart();
          chartModule.initChart();
        }
-@@ -816,6 +830,10 @@ destroyChart: function() {
+@@ -816,6 +808,10 @@ destroyChart: function() {
  
        const chartData = chartModule.prepareChartData(coinSymbol, data);
        if (chartData.length > 0 && chartModule.chart) {
@@ -185,7 +301,7 @@ index 43abd16..8884e47 100644
          chartModule.chart.data.datasets[0].data = chartData;
          chartModule.chart.data.datasets[0].label = `${coinSymbol} Price (USD)`;
          const resolution = window.config.chartConfig.resolutions[window.config.currentResolution];
-@@ -826,24 +844,20 @@ destroyChart: function() {
+@@ -826,24 +822,20 @@ destroyChart: function() {
          chartModule.hasChartData = true;
          const loadTime = Date.now() - chartModule.loadStartTime;
          ui.updateLoadTimeAndCache(loadTime, cachedData);
@@ -220,7 +336,20 @@ index 43abd16..8884e47 100644
      }
    },
  
-@@ -1022,7 +1036,7 @@ const app = {
+@@ -887,11 +879,7 @@ destroyChart: function() {
+       chartCanvas.parentElement.appendChild(messageDiv);
+     }
+ 
+-    messageDiv.innerHTML = `
+-      <div style="padding: 20px; background: rgba(0,0,0,0.05); border-radius: 8px;">
+-        <div style="font-size: 16px; margin-bottom: 8px;">No Price Data Available</div>
+-      </div>
+-    `;
++    messageDiv.textContent = `No price history available for ${coinSymbol} in this period.`;
+     messageDiv.classList.remove('hidden');
+   },
+ 
+@@ -1022,7 +1010,7 @@ const app = {
  
        await app.loadAllCoinData();
  
@@ -229,7 +358,7 @@ index 43abd16..8884e47 100644
          window.config.currentResolution = 'day';
  
          const defaultCoin = chartModule.currentCoin;
-@@ -1488,7 +1502,7 @@ refreshAllData: async function() {
+@@ -1488,7 +1476,7 @@ refreshAllData: async function() {
  
      resolutionButtons.forEach(button => {
        const resolution = button.id.split('-')[1];
