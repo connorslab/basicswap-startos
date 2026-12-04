@@ -1,0 +1,378 @@
+diff --git a/basicswap/basicswap.py b/basicswap/basicswap.py
+index 5709b10..2d435f1 100644
+--- a/basicswap/basicswap.py
++++ b/basicswap/basicswap.py
+@@ -29,6 +29,7 @@ from contextlib import contextmanager
+ import zmq
+ 
+ from . import __version__
++from .util.xbt_history import XbtPriceHistory
+ from .base import BaseApp
+ from .basicswap_util import (
+     ActionTypes,
+@@ -716,6 +717,7 @@ class BasicSwap(BaseApp, BSXNetwork, Onion, UIApp):
+         self._volume_cache = {}
+         self._pending_bid_notifications = set()
+         self._price_cache_lock = threading.Lock()
++        self.xbt_price_history = XbtPriceHistory(self.readURL)
+         self._rate_limit_backoff = {}
+         self._price_fetch_thread = None
+         self._price_fetch_running = False
+@@ -19163,7 +19165,7 @@ class BasicSwap(BaseApp, BSXNetwork, Onion, UIApp):
+                     and upcased_ticker.lower() in ticker_map
+                 ):
+                     enabled_chart_coins.append(upcased_ticker)
+-        return enabled_chart_coins
++        return [ticker for ticker in enabled_chart_coins if ticker != "PART"]
+ 
+     def isRateSourceEnabled(self, rate_source: str) -> bool:
+         return self.settings.get("rate_sources", {}).get(rate_source, True)
+diff --git a/basicswap/js_server.py b/basicswap/js_server.py
+index 81f28a4..734865d 100644
+--- a/basicswap/js_server.py
++++ b/basicswap/js_server.py
+@@ -2062,9 +2062,15 @@ def js_coinhistory(self, url_split, post_string, is_json) -> bytes:
+         coin_ids.append(coin_id)
+         input_id_map[coin_id] = coin
+ 
+-    historical_data = swap_client.lookupHistoricalData(
+-        coin_ids, days=days, rate_source=rate_source, saved_ttl=ttl
+-    )
++    historical_data = {}
++    other_coins = [c for c in coin_ids if c != Coins.XBT]
++    if other_coins:
++        historical_data.update(swap_client.lookupHistoricalData(
++            other_coins, days=days, rate_source=rate_source, saved_ttl=ttl
++        ))
++    if Coins.XBT in coin_ids:
++        historical_data[Coins.XBT] = swap_client.xbt_price_history.get(days)
++        rate_source = "mixed" if other_coins else "xbt.live"
+ 
+     rv = {}
+     for k, v in historical_data.items():
+diff --git a/basicswap/static/js/pages/offers-pricechart.js b/basicswap/static/js/pages/offers-pricechart.js
+index 43abd16..8884e47 100644
+--- a/basicswap/static/js/pages/offers-pricechart.js
++++ b/basicswap/static/js/pages/offers-pricechart.js
+@@ -92,7 +92,7 @@ const api = {
+         }
+     },
+ 
+-    fetchHistoricalDataXHR: async (coinSymbols) => {
++    fetchHistoricalDataXHR: async (coinSymbols, resolution) => {
+         if (!Array.isArray(coinSymbols)) {
+             coinSymbols = [coinSymbols];
+         }
+@@ -106,14 +106,14 @@ const api = {
+ 
+             const historicalData = await Api.fetchHistoricalData(
+                 coinSymbols,
+-                window.config.currentResolution
++                resolution
+             );
+ 
+             Object.keys(historicalData).forEach(coin => {
+                 if (historicalData[coin]) {
+                     results[coin] = historicalData[coin];
+ 
+-                    const cacheKey = `historical_${coin}_${window.config.currentResolution}`;
++                    const cacheKey = `historical_${coin}_${resolution}`;
+                     CacheManager.set(cacheKey, historicalData[coin], 'historical');
+                 }
+             });
+@@ -125,7 +125,7 @@ const api = {
+             NetworkManager.handleNetworkError(error);
+ 
+             for (const coin of coinSymbols) {
+-                const cacheKey = `historical_${coin}_${window.config.currentResolution}`;
++                const cacheKey = `historical_${coin}_${resolution}`;
+                 const cachedData = CacheManager.get(cacheKey);
+                 if (cachedData) {
+                     results[coin] = cachedData.value;
+@@ -194,7 +194,7 @@ const ui = {
+       }
+     }
+ 
+-    priceChange1d = data.price_change_percentage_24h || 0;
++    priceChange1d = data.price_change_percentage_24h ?? null;
+     volume24h = (data.total_volume !== undefined && data.total_volume !== null) ? data.total_volume : null;
+     if (isNaN(priceUSD) || isNaN(priceBTC)) {
+       throw new Error(`Invalid numeric values in data for ${coin}`);
+@@ -672,6 +672,14 @@ destroyChart: function() {
+       }
+ 
+       rawDataPoints.sort((a, b) => a.time - b.time);
++      if (coinSymbol === 'XBT') {
++        // Cached feed data can age out of the requested window. Keep original timestamps.
++        const now = Date.now();
++        const days = chartConfig.resolutions[window.config.currentResolution].days;
++        const points = rawDataPoints.filter(p => p.time >= now - days * 86400000 &&
++          p.time <= now && Number.isFinite(p.close) && p.close > 0);
++        return points.length < 2 ? [] : points.map(p => ({ x: p.time, y: p.close }));
++      }
+ 
+       let preparedData = [];
+ 
+@@ -753,17 +761,27 @@ destroyChart: function() {
+     return hourlyData;
+   },
+ 
++  requestId: 0,
+   updateChart: async function(coinSymbol, forceRefresh = false) {
++    if (!coinSymbol) return;
++    const requestId = ++this.requestId;
++    const selectedRange = window.config.currentResolution;
++    const coinChanged = this.currentCoin !== coinSymbol;
++    this.currentCoin = coinSymbol;
++    const source = document.getElementById('xbt-history-source');
++    const coverage = document.getElementById('xbt-history-coverage');
++    if (source) source.hidden = coinSymbol !== 'XBT';
++    if (coverage) coverage.textContent = '';
+     try {
+       if (!chartModule.chart) {
+         chartModule.initChart();
+       }
+       const currentChartData = chartModule.chart?.data?.datasets[0]?.data || [];
+-      if (currentChartData.length === 0) {
++      if (coinChanged || currentChartData.length === 0) {
+         chartModule.showChartLoader();
+       }
+       chartModule.loadStartTime = Date.now();
+-      const cacheKey = `chartData_${coinSymbol}_${window.config.currentResolution}`;
++      const cacheKey = `chartData_${coinSymbol}_${selectedRange}`;
+       const cachedData = !forceRefresh ? CacheManager.get(cacheKey) : null;
+       let data;
+       if (cachedData && Object.keys(cachedData.value).length > 0) {
+@@ -774,7 +792,8 @@ destroyChart: function() {
+             throw new Error('Network is offline');
+           }
+ 
+-          const allData = await api.fetchHistoricalDataXHR([coinSymbol]);
++          const allData = await api.fetchHistoricalDataXHR([coinSymbol], selectedRange);
++          if (requestId !== this.requestId) return;
+           data = allData[coinSymbol];
+ 
+           if (!data || (Array.isArray(data) && data.length === 0) || Object.keys(data).length === 0) {
+@@ -789,11 +808,6 @@ destroyChart: function() {
+         } catch (error) {
+           NetworkManager.handleNetworkError(error);
+ 
+-          if (error.message.includes('429') && currentChartData.length > 0) {
+-            console.warn(`Rate limit hit for ${coinSymbol}, maintaining current chart`);
+-            chartModule.hideChartLoader();
+-            return;
+-          }
+           const expiredCache = localStorage.getItem(cacheKey);
+           if (expiredCache) {
+             try {
+@@ -807,7 +821,7 @@ destroyChart: function() {
+           }
+         }
+       }
+-      if (chartModule.currentCoin !== coinSymbol) {
++      if (coinChanged) {
+         chartModule.destroyChart();
+         chartModule.initChart();
+       }
+@@ -816,6 +830,10 @@ destroyChart: function() {
+ 
+       const chartData = chartModule.prepareChartData(coinSymbol, data);
+       if (chartData.length > 0 && chartModule.chart) {
++        if (coinSymbol === 'XBT' && coverage) {
++          const date = p => new Date(p.x).toISOString().slice(0, 10);
++          coverage.textContent = `Observed ${date(chartData[0])} to ${date(chartData.at(-1))} UTC.`;
++        }
+         chartModule.chart.data.datasets[0].data = chartData;
+         chartModule.chart.data.datasets[0].label = `${coinSymbol} Price (USD)`;
+         const resolution = window.config.chartConfig.resolutions[window.config.currentResolution];
+@@ -826,24 +844,20 @@ destroyChart: function() {
+         chartModule.hasChartData = true;
+         const loadTime = Date.now() - chartModule.loadStartTime;
+         ui.updateLoadTimeAndCache(loadTime, cachedData);
++      } else {
++        chartModule.showNoDataMessage(coinSymbol);
++        chartModule.hasChartData = false;
+       }
+     } catch (error) {
++      if (requestId !== this.requestId) return;
+       console.error(`Error updating chart for ${coinSymbol}:`, error);
+-
+-      if (!(chartModule.chart?.data?.datasets[0]?.data?.length > 0)) {
+-        if (!chartModule.chart) {
+-          chartModule.initChart();
+-        }
+-        if (chartModule.chart) {
+-          chartModule.chart.data.datasets[0].data = [];
+-          chartModule.chart.update('active');
+-        }
+-        chartModule.hasChartData = false;
+-      }
++      chartModule.showNoDataMessage(coinSymbol);
++      chartModule.hasChartData = false;
+     } finally {
+-      chartModule.currentCoin = coinSymbol;
+-      chartModule.hideChartLoader();
+-      app.updateResolutionButtons();
++      if (requestId === this.requestId) {
++        chartModule.hideChartLoader();
++        app.updateResolutionButtons();
++      }
+     }
+   },
+ 
+@@ -1022,7 +1036,7 @@ const app = {
+ 
+       await app.loadAllCoinData();
+ 
+-      if (chartModule.chart) {
++      if (chartModule.chart && !chartModule.requestId) {
+         window.config.currentResolution = 'day';
+ 
+         const defaultCoin = chartModule.currentCoin;
+@@ -1488,7 +1502,7 @@ refreshAllData: async function() {
+ 
+     resolutionButtons.forEach(button => {
+       const resolution = button.id.split('-')[1];
+-      if (!chartModule.hasChartData) {
++      if (!chartModule.currentCoin) {
+         button.classList.add('text-gray-400', 'cursor-not-allowed', 'opacity-50', 'outline-none');
+         button.disabled = true;
+       } else {
+diff --git a/basicswap/templates/offers.html b/basicswap/templates/offers.html
+index b87ca83..d8a7e03 100644
+--- a/basicswap/templates/offers.html
++++ b/basicswap/templates/offers.html
+@@ -14,15 +14,15 @@
+ {% include 'inc_messages.html' %}
+ 
+ {% if show_chart %}
+-<section class="relative hidden md:block">
++<section class="relative">
+   <div class="px-6 py-0 mt-5 h-full overflow-hidden">
+     <div class="pb-6 border-coolGray-100">
+       <div class="flex flex-wrap items-center justify-between">
+         <div class="w-full pt-2">
+           <div class="lg:container mx-auto">
+             <div class="pt-6 pb-8 bg-coolGray-100 dark:bg-gray-500 rounded-xl container-to-blur">
+-              <div class="flex justify-between items-center mb-4 mr-10 ml-10">
+-                <div class="flex items-center justify-between">
++              <div class="flex flex-wrap gap-2 justify-between items-center mb-4 mx-3 md:mx-10">
++                <div class="flex flex-wrap gap-2 items-center justify-between">
+                   <h2 class="text-xl font-bold dark:text-white" id="chart-title">{{ 'Price Chart' if historical_chart_coins else 'Market prices' }}</h2>
+                   {% if historical_chart_coins %}
+                   <div class="flex items-center space-x-4">
+@@ -66,13 +66,17 @@
+                 </div>
+               </div>
+               {% if historical_chart_coins %}
+-              <div class="w-full mt-6 ml-6 mr-10 overflow-x-auto">
+-                <div class="chart-container relative" style="max-width: 96%; height: 250px;">
++              <div class="w-full mt-6 px-3 md:px-6">
++                <div class="chart-container relative" style="width: 100%; height: 250px;">
+                   <div id="chart-loader" class="absolute inset-0 flex items-center justify-center z-10 bg-coolGray-100 dark:bg-gray-500">
+                     <div style="width: 300px; height: 4px; background-color: #3B82F6;" class="rounded-full animate-pulse"></div>
+                   </div>
+                   <canvas id="coin-chart"></canvas>
+                 </div>
++                <p id="xbt-history-source" hidden class="mt-2 text-xs text-gray-600 dark:text-gray-300">
++                  Bitcoin Blake2b/USD history from <a class="underline" href="https://xbt.live/" target="_blank" rel="noopener noreferrer">XBT.live</a>.
++                  <span id="xbt-history-coverage"></span>
++                </p>
+               </div>
+               {% endif %}
+             </div>
+diff --git a/basicswap/ui/page_offers.py b/basicswap/ui/page_offers.py
+index 7311643..f4a2565 100644
+--- a/basicswap/ui/page_offers.py
++++ b/basicswap/ui/page_offers.py
+@@ -1357,7 +1357,7 @@ def page_offers(self, url_split, post_string, sent=False):
+             "historical_chart_coins": [
+                 ticker
+                 for ticker in enabled_chart_coins
+-                if getExchangeName(getCoinIdFromTicker(ticker), "coingecko.com")
++                if ticker == "XBT" or getExchangeName(getCoinIdFromTicker(ticker), "coingecko.com")
+             ],
+         },
+     )
+diff --git a/basicswap/util/xbt_history.py b/basicswap/util/xbt_history.py
+new file mode 100644
+index 0000000..2a5b26c
+--- /dev/null
++++ b/basicswap/util/xbt_history.py
+@@ -0,0 +1,76 @@
++"""Bitcoin Blake2b/USD observations published by XBT.live."""
++import json
++import logging
++import math
++import threading
++import time
++from dataclasses import dataclass, field
++
++
++@dataclass
++class CachedHistory:
++    points: list = field(default_factory=list)
++    fetched: float = 0
++    refresh_after: float = 0
++    lock: threading.Lock = field(default_factory=threading.Lock)
++
++
++class XbtPriceHistory:
++    """Cache only the three public ranges. A slow feed never holds a swap or DB lock."""
++
++    def __init__(self, read_url):
++        self.read_url = read_url
++        self.ranges = {days: CachedHistory() for days in (1, 180, 365)}
++
++    def get(self, days):
++        if days not in self.ranges:
++            raise ValueError("Unsupported XBT price chart range.")
++        cache = self.ranges[days]
++        with cache.lock:
++            now = time.time()
++            if now >= cache.refresh_after:
++                try:
++                    cache.points = get_xbt_history(self.read_url, days, now)
++                    cache.fetched = now
++                    cache.refresh_after = now + (300 if cache.points else 60)
++                except (OSError, ValueError, TimeoutError) as exc:
++                    logging.getLogger(__name__).warning("XBT price feed unavailable: %s", exc)
++                    cache.refresh_after = now + 60
++            if now - cache.fetched > 3600:
++                return []
++            earliest = (now - days * 86400) * 1000
++            points = [p for p in cache.points if earliest <= p[0] <= now * 1000]
++            return points if len(points) >= 2 else []
++
++
++def get_xbt_history(read_url, days, now):
++    period = {1: "24h", 180: "6m", 365: "1y"}.get(days)
++    if period is None:
++        raise ValueError("Unsupported XBT price chart range.")
++
++    # The source may return its entire history regardless of the requested range.
++    data = json.loads(read_url(
++        f"https://xbt.live/api/series?m=price&p={period}", timeout=6,
++        headers={"User-Agent": "BasicSwap/StartOS", "Accept": "application/json"},
++    ))
++    if not isinstance(data, dict) or data.get("m") != "price" or data.get("unit") != "usd" or not isinstance(data.get("points"), list):
++        raise ValueError("Invalid Bitcoin Blake2b USD series.")
++
++    first, last = (now - days * 86400) * 1000, now * 1000
++    observations = {}
++    for row in data["points"]:
++        if not isinstance(row, list) or len(row) != 2:
++            continue
++        stamp, price = row
++        if (type(stamp) is not int or not first <= stamp <= last
++                or type(price) not in (int, float) or not math.isfinite(price) or price <= 0):
++            continue
++        observations[stamp] = price
++    if len(observations) < 2:
++        return []
++    points = sorted(observations.items())
++    if days == 1:
++        return points
++    # Retain the first observed sample and final actual observation of each UTC day.
++    daily = {stamp // 86400000: (stamp, price) for stamp, price in points}
++    return sorted(set([points[0], *daily.values()]))

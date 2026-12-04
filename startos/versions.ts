@@ -9,7 +9,7 @@ const initial = VersionInfo.of({
   migrations: { up: async () => {}, down: IMPOSSIBLE },
 })
 
-const current = VersionInfo.of({
+const walletLayout = VersionInfo.of({
   version: '0.1.0:1',
   releaseNotes: {
     en_US: 'Keep the wallet cards within the viewport on phones and tablets.',
@@ -17,4 +17,12 @@ const current = VersionInfo.of({
   migrations: {},
 })
 
-export const versionGraph = VersionGraph.of({ current, other: [initial] })
+const current = VersionInfo.of({
+  version: '0.1.0:2',
+  releaseNotes: {
+    en_US: 'Add the Bitcoin Blake2b price chart and remove the internal Particl wallet from market prices.',
+  },
+  migrations: {},
+})
+
+export const versionGraph = VersionGraph.of({ current, other: [initial, walletLayout] })
