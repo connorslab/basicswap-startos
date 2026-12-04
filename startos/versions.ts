@@ -25,7 +25,7 @@ const priceChart = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const marketFeedIsolation = VersionInfo.of({
   version: '0.1.0:3',
   releaseNotes: {
     en_US: 'A price history request can fail while charts for the other markets continue to load.',
@@ -33,4 +33,15 @@ const current = VersionInfo.of({
   migrations: {},
 })
 
-export const versionGraph = VersionGraph.of({ current, other: [initial, walletLayout, priceChart] })
+const current = VersionInfo.of({
+  version: '0.1.0:4',
+  releaseNotes: {
+    en_US: 'Restore the automated market maker controls in the BasicSwap web interface.',
+  },
+  migrations: {},
+})
+
+export const versionGraph = VersionGraph.of({
+  current,
+  other: [initial, walletLayout, priceChart, marketFeedIsolation],
+})
