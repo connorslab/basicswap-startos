@@ -203,7 +203,7 @@ class AMMTradingTest(unittest.TestCase):
         self.active = [{"bid_id": BID}]
         self.config["bids"][0]["min_coin_to_balance"] = 0.25
         worker.process_bids(self.args, self.config, {})
-        self.assertEqual(Decimal(self.actions[0][1]["amount_from"]), Decimal("0.6248"))
+        self.assertEqual(Decimal(self.actions[0][1]["amount_from"]), Decimal("0.6246"))
 
     def test_prebid_rate_endpoint_settlement_and_budget(self):
         self.config["offers"][0]["attempt_bids_first"] = True
@@ -269,3 +269,21 @@ class AMMTradingTest(unittest.TestCase):
             self.assertEqual(client.revokeOffer.call_count, 2)
             self.assertFalse(page_amm.reconcile_disabled_offers(client))
 
+    def test_loss_of_both_state_copies_requires_reconciliation(self):
+        path = Path(self.args.statefile)
+        worker.write_state(str(path), self.state)
+        path.unlink()
+        Path(str(path) + ".last").unlink()
+        with self.assertRaises(ValueError):
+            worker.safety.load_state(str(path))
+
+    def test_legacy_name_key_does_not_revoke_enabled_offer(self):
+        from basicswap.ui import page_amm
+
+        client = SimpleNamespace(data_dir=str(Path(self.args.statefile).parent), log=Mock(),
+                                 getOffer=Mock(), revokeOffer=Mock())
+        worker.safety.save_config(page_amm.get_amm_config_path(client), self.config)
+        legacy = {"offers": {"sell XBT": self.state["offers"]["sell"]}}
+        worker.write_state(page_amm.get_amm_state_path(client), legacy)
+        self.assertFalse(page_amm.reconcile_disabled_offers(client))
+        client.revokeOffer.assert_not_called()

@@ -1,6 +1,6 @@
 --- /dev/null
 +++ b/basicswap/amm_safety.py
-@@ -0,0 +1,173 @@
+@@ -0,0 +1,184 @@
 +"""Accounting and state persistence for the packaged BasicSwap market maker."""
 +
 +import json
@@ -56,6 +56,12 @@
 +
 +
 +def store_state(path, state):
++    # An empty path is a new instance only before this worker has persisted state.
++    with open(str(path) + ".lock", "ab") as marker:
++        if not os.fstat(marker.fileno()).st_size:
++            marker.write(b"persisted\n")
++            marker.flush()
++            os.fsync(marker.fileno())
 +    state["amm_revision"] = state.get("amm_revision", 0) + 1
 +    # An intent must reach both copies before a network request is issued.
 +    atomic_json(str(path) + ".last", state)
@@ -79,7 +85,8 @@
 +                candidates.append((revision, value))
 +        except (OSError, ValueError):
 +            pass
-+    if not candidates and seen:
++    marker = Path(str(path) + ".lock")
++    if not candidates and (seen or (marker.exists() and marker.stat().st_size)):
 +        raise ValueError("Cannot reconcile AMM state. Restore verified state before trading.")
 +    return max(candidates, key=lambda item: item[0])[1] if candidates else {}
 +
@@ -103,7 +110,7 @@
 +
 +def terminal(info):
 +    state = BidStates(info["bid_state_ind"])
-+    return (isFinalBidState(state) or state == BidStates.XMR_SWAP_FAILED_REFUNDED
++    return (isFinalBidState(state) or state in (BidStates.XMR_SWAP_FAILED_REFUNDED, BidStates.XMR_SWAP_FAILED_SWIPED)
 +            or (canExpireBidState(state) and info["expired_at"] <= time.time()))
 +
 +
@@ -123,18 +130,22 @@
 +    return policy == "all"
 +
 +
-+def commitments(api):
++def commitments(api, coins, fee_for, multiplier):
 +    # The detailed API normalizes amounts for reverse adaptor-signature swaps.
 +    active = []
 +    for row in list_rows(api, "sentbids", with_available_or_active=True):
 +        info = api("bids/" + row["bid_id"])
 +        if not terminal(info):
-+            active.append(info)
++            pay, receive = coins[info["coin_to"]], coins[info["coin_from"]]
++            fee = fee_for(pay["id"], receive["id"], float(amount(info["amt_to"])), multiplier)
++            if fee is None:
++                raise ValueError("Fee for outstanding bid unavailable")
++            active.append(dict(info, reserved_fee=fee))
 +    return active
 +
 +
 +def committed(active, coin, side):
-+    return sum((amount(bid["amt_" + side]) for bid in active
++    return sum((amount(bid["amt_" + side]) + (amount(bid["reserved_fee"]) if side == "to" else 0) for bid in active
 +                if bid["coin_" + side] == coin), Decimal(0))
 +
 +
@@ -221,7 +232,7 @@
      config_path: str = args.configfile
      num_changes: int = 0
  
-@@ -560,206 +569,96 @@
+@@ -560,206 +569,100 @@
  
  
  def write_state(statefile, script_state):
@@ -441,6 +452,10 @@
 +        info = read_json_api("bids/" + record["bid_id"])
 +        if not safety.terminal(info):
 +            return None
++        if info["bid_state_ind"] in (BidStates.BID_ERROR, BidStates.XMR_SWAP_FAILED_SWIPED,
++                                     BidStates.XMR_SWAP_FAILED_SWIPED_MERCY_UNUSED):
++            print(f"Pre-bid {record['bid_id']} needs reconciliation before this sale resumes")
++            return None
 +        record["sold"] = str(safety.amount(info["amt_to"])) if info["bid_state_ind"] == BidStates.SWAP_COMPLETED else "0"
 +        write_state(args.statefile, state)
 +    return sum((safety.amount(record["sold"]) for record in records), Decimal(0))
@@ -466,7 +481,7 @@
 +        ceiling = min(ceiling, 1 / floor)
 +    offers = safety.list_rows(read_json_api, "offers", active="active", include_sent=False,
 +                              coin_from=buy["id"], coin_to=sell["id"], with_extra_info=True)
-+    active = safety.commitments(read_json_api)
++    active = safety.commitments(read_json_api, coins_map, get_fee_reserve, config["fee_reserve_mult"])
 +    strategy = template.get("bid_strategy", "balanced")
 +    policy = {"balanced": "all", "aggressive": "all", "conservative": "auto_accept_only",
 +              "auto_accept_only": "auto_accept_only"}.get(strategy)
@@ -515,7 +530,7 @@
  
  
  def process_offers(args, config, script_state) -> None:
-@@ -767,7 +666,7 @@
+@@ -767,7 +670,7 @@
          return
  
      offer_templates = config["offers"]
@@ -524,7 +539,7 @@
          return
      if args.debug:
          print(
-@@ -780,17 +679,16 @@
+@@ -780,17 +683,16 @@
      random.shuffle(offer_templates)
  
      try:
@@ -551,7 +566,7 @@
  
      for offer_template in offer_templates:
          if offer_template.get("enabled", True) is False:
-@@ -848,9 +746,19 @@
+@@ -848,9 +750,19 @@
          created_offers = script_state.get("offers", {})
          prev_template_offers = created_offers.get(offer_template["id"], [])
  
@@ -572,7 +587,7 @@
          if template_offer_mode in ("one_time", "fixed_total"):
              tracking_states = script_state.setdefault("template_tracking", {})
              template_tracking = tracking_states.setdefault(
-@@ -866,42 +774,43 @@
+@@ -866,42 +778,43 @@
  
              sold_by_offer = template_tracking.setdefault("sold_by_offer", {})
              sold_by_offer_snapshot = dict(sold_by_offer)
@@ -637,7 +652,7 @@
  
              if template_exhausted:
                  template_tracking["exhausted"] = True
-@@ -934,75 +843,33 @@
+@@ -934,75 +847,33 @@
                      print(
                          f"Revoking offer {offer_id}, offer amount {offer_amount_from:.8f} > wallet balance {wallet_balance:.8f}"
                      )
@@ -721,7 +736,7 @@
  
          if offers_found > 0:
              continue
-@@ -1014,7 +881,9 @@
+@@ -1014,7 +885,9 @@
              )
              offer_ceiling: float = max_offer_amount
              if template_fixed_remaining is not None:
@@ -732,18 +747,18 @@
              fee_reserve = get_fee_reserve(
                  coin_from_data["id"],
                  coin_to_data["id"],
-@@ -1031,7 +900,9 @@
+@@ -1031,7 +904,9 @@
              min_wallet_from_amount: float = max(
                  float(offer_template["min_coin_from_amt"]), fee_reserve
              )
 -            spendable_balance: float = wallet_balance - template_in_flight
-+            committed = safety.committed(safety.commitments(read_json_api), coin_from_data["name"], "to")
++            committed = safety.committed(safety.commitments(read_json_api, coins_map, get_fee_reserve, config["fee_reserve_mult"]), coin_from_data["name"], "to")
 +            reserved = safety.offered(sent_offers, coin_from_data["name"])
 +            spendable_balance = wallet_balance - float(template_in_flight + committed + reserved)
  
              min_viable_amount: float = min(min_offer_amount, offer_ceiling)
  
-@@ -1489,7 +1360,7 @@
+@@ -1489,7 +1364,7 @@
          offer_data["offer_mode"] = offer_mode
          if offer_mode == "fixed_total":
              offer_data["total_to_sell"] = (
@@ -752,7 +767,7 @@
                  if template_fixed_remaining is not None
                  else offer_template.get("total_to_sell", offer_amount)
              )
-@@ -1503,65 +1374,23 @@
+@@ -1503,65 +1378,23 @@
                  f"Offer data: {offer_amount} {coin_from_data['ticker']} -> {coin_to_data['ticker']} at {use_rate}"
              )
  
@@ -828,7 +843,7 @@
              )
          except Exception as e:
              print(f"Error creating offer: {e}")
-@@ -1583,13 +1412,17 @@
+@@ -1583,13 +1416,17 @@
                  f"Next offer will be created after {time_between_offers} seconds (at {time.ctime(next_offer_time)})"
              )
  
@@ -847,7 +862,7 @@
      bid_templates = config["bids"]
      if len(bid_templates) < 1:
          return
-@@ -1628,22 +1461,7 @@
+@@ -1628,22 +1465,7 @@
                  continue
              previous_bid_id = previous_bid["bid_id"]
              previous_bid_info = read_json_api(f"bids/{previous_bid_id}")
@@ -871,7 +886,7 @@
                  previous_bid["active"] = False
                  write_state(args.statefile, script_state)
                  continue
-@@ -1669,345 +1487,28 @@
+@@ -1669,345 +1491,28 @@
              print(f"Skipping {bid_template['name']} - coin inactive")
              continue
  
@@ -920,7 +935,7 @@
 +            coin_from=coin_from_data["id"], coin_to=coin_to_data["id"],
 +            with_extra_info=True, sort_by="rate", sort_dir="asc",
 +        )
-+        active = safety.commitments(read_json_api)
++        active = safety.commitments(read_json_api, coins_map, get_fee_reserve, config["fee_reserve_mult"])
 +        reserved = safety.offered(safety.list_rows(read_json_api, "sentoffers", active="active"), coin_to_data["name"])
          for offer in received_offers:
 -            try:
@@ -1238,7 +1253,7 @@
              bid_data = {
                  "offer_id": offer["offer_id"],
                  "amount_from": bid_amount,
-@@ -2020,53 +1521,8 @@
+@@ -2020,53 +1525,8 @@
  
              if config.get("test_mode", False):
                  print("Would create bid: {}".format(bid_data))
@@ -1294,7 +1309,7 @@
              script_state["bids"][template_id].append(
                  {"bid_id": bid_id, "time": int(time.time()), "active": True}
              )
-@@ -2087,7 +1543,7 @@
+@@ -2087,7 +1547,7 @@
                      f"Next bid will be created after {time_between_bids} seconds (at {time.ctime(next_bid_time)})"
                  )
  
@@ -1303,7 +1318,7 @@
              break
  
  
-@@ -2126,6 +1582,9 @@
+@@ -2126,6 +1586,9 @@
                      section[target_id] = section.pop(key)
                      changed = True
                  else:
@@ -1313,7 +1328,7 @@
                      del section[key]
                      changed = True
      return changed
-@@ -2142,25 +1601,11 @@
+@@ -2142,25 +1605,11 @@
      removed_bids: int = 0
  
      max_ttl: int = config["prune_state_after_seconds"]
@@ -1340,7 +1355,7 @@
                      bids_to_remove.append(bid["bid_id"])
  
              for bid_id in bids_to_remove:
-@@ -2184,7 +1629,6 @@
+@@ -2184,7 +1633,6 @@
  
  
  def main():
@@ -1348,7 +1363,7 @@
      os.umask(0o077)
      parser = argparse.ArgumentParser(description=__doc__)
      parser.add_argument(
-@@ -2240,6 +1684,16 @@
+@@ -2240,6 +1688,16 @@
          required=False,
      )
      args = parser.parse_args()
@@ -1365,7 +1380,7 @@
  
      if not os.path.exists(args.configfile):
          print(f'Error: Config file "{args.configfile}" not found.')
-@@ -2298,15 +1752,11 @@
+@@ -2298,15 +1756,11 @@
              traceback.print_exc()
          return 1
  
@@ -1475,7 +1490,15 @@
      return self.render_template(
          template,
          {
-@@ -1674,6 +1668,52 @@
+@@ -1616,6 +1610,7 @@
+             entry["fixed_total_sold"] = get_live_offer_fills(
+                 swap_client, offer_ids, sold_by_offer
+             )
++            entry["fixed_total_sold"] += sum(float(b.get("sold", 0)) for b in state_data.get("prebids", {}).get(template_id, []))
+             if (
+                 entry["fixed_total_budget"] > 0
+                 and entry["fixed_total_sold"] >= entry["fixed_total_budget"]
+@@ -1674,6 +1669,53 @@
      return runtime
  
  
@@ -1490,6 +1513,7 @@
 +            with open(get_amm_config_path(swap_client)) as fp:
 +                config = json.load(fp)
 +            enabled = {t.get("id") or t["name"] for t in config.get("offers", []) if t.get("enabled", True)}
++            enabled.update(t["name"] for t in config.get("offers", []) if t.get("enabled", True) and t.get("name"))
 +            state = safety.load_state(get_amm_state_path(swap_client))
 +            intent = state.get("pending_action", {})
 +            pending = intent.get("endpoint") == "offers/new" and intent.get("template") not in enabled
@@ -1528,7 +1552,7 @@
  def amm_config_api(swap_client, post_string, params=None):
      """API endpoint to save the AMM config file without a full page reload."""
      try:
-@@ -1703,14 +1743,15 @@
+@@ -1703,14 +1745,15 @@
              }
  
          config_path = get_amm_config_path(swap_client)
