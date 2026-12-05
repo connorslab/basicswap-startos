@@ -23,7 +23,7 @@ RUN cd /opt/basicswap && git apply /tmp/build/patches/draft-xbt-pairs.patch && g
     git apply /tmp/build/patches/startos-mobile-wallets.patch && \
     git apply /tmp/build/patches/wallet-recovery-backup.patch && \
     git apply /tmp/build/patches/startos-xbt-price-chart.patch && git apply /tmp/build/patches/startos-amm-worker.patch && \
-    git apply /tmp/build/patches/startos-monero-sync.patch && git apply /tmp/build/patches/amm-setup-wording.patch
+    git apply /tmp/build/patches/startos-monero-sync.patch && git apply /tmp/build/patches/amm-setup-wording.patch && git apply /tmp/build/patches/amm-trading-safeguards.patch
 
 FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
 ENV HOME=/data/orderbook PYTHONPATH=/opt/basicswap PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH=/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin

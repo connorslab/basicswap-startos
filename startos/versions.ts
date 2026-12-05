@@ -71,13 +71,19 @@ const privatePairs = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const setupWording = VersionInfo.of({
   version: '0.1.0:9',
   releaseNotes: { en_US: 'Clarify how to set up liquidity offers, choose a price and review enabled templates.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:10',
+  releaseNotes: { en_US: 'Reconcile sale budgets, check bid counterparties and reserve the paying currency before trading.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording],
 })
