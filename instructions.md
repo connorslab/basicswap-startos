@@ -27,7 +27,7 @@ BasicSwap uses the local Particl wallet to derive swap and messaging keys. The w
 
 ## Backups and recovery
 
-Open **Wallets â†’ Back up wallets â†’ Download encrypted backup** in BasicSwap. Save the file and keep the wallet password separately. Use **Actions â†’ Show wallet password** in StartOS to retrieve it. The file protects the wallet recovery words and the original Monero scan height.
+Open **Wallets → Back up wallets → Download encrypted backup** in BasicSwap. Save the file and keep the wallet password separately. Use **Actions → Show wallet password** in StartOS to retrieve it. The file protects the wallet recovery words and the original Monero scan height.
 
 To see the words on the server, SSH into StartOS from a private terminal, then run these commands one at a time. The first opens the BasicSwap service shell. The second asks for confirmation before displaying the words. Record them in order, together with the Monero restore height, then exit the shell. [Start9's service terminal instructions](https://docs.start9.com/start-os/0.4.0.x/service-containers.html)
 

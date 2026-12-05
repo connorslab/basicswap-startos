@@ -55,7 +55,7 @@ jobs:
           openssl genpkey -algorithm ED25519 -out .startos/build.key.pem
           trap 'rm -f .startos/build.key.pem' EXIT
           sudo git config --global --add safe.directory "$PWD"
-          sudo env PATH="$PATH" BSX_PACKAGE_IMAGE_ID="$BSX_PACKAGE_IMAGE_ID" start-cli --id-key-path "$PWD/.startos/build.key.pem" s9pk pack --no-assets --arch=x86_64 -o dist/basicswap_x86_64.s9pk
+          sudo env PATH="$PATH" STARTOS_USE_PODMAN=1 BSX_PACKAGE_IMAGE_ID="$BSX_PACKAGE_IMAGE_ID" start-cli --id-key-path "$PWD/.startos/build.key.pem" s9pk pack --no-assets --arch=x86_64 -o dist/basicswap_x86_64.s9pk
           start-cli s9pk inspect dist/basicswap_x86_64.s9pk manifest > dist/manifest.json
           jq -e --arg commit "$(git rev-parse HEAD)" '.id == "basicswap" and .gitHash == $commit' dist/manifest.json
           start-cli s9pk inspect dist/basicswap_x86_64.s9pk cat images/x86_64/basicswap.squashfs > "$RUNNER_TEMP/runtime.squashfs"

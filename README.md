@@ -20,13 +20,17 @@ Each CI run generates a disposable signing key. Sideload these builds on a test 
 
 ## Build the testing beta
 
-Use an x86_64 Linux builder with Node.js, npm, the StartOS CLI, and an OCI container builder. The initial release targets StartOS 0.4.0.4. Keep the beta signing identity outside the repository and reuse it when signing updates.
+On x86-64 Linux, use Node.js 22, npm, Podman, OpenSSL and StartOS CLI 2.5.2. The following creates a local development key on the first build. Reuse that key for subsequent updates on your test device.
 
 ```sh
 npm ci
 npm run check
 npm run build
-make x86
+mkdir -p .startos
+if [ ! -e .startos/build.key.pem ]; then
+  (umask 077 && openssl genpkey -algorithm ED25519 -out .startos/build.key.pem)
+fi
+STARTOS_USE_PODMAN=1 start-cli --id-key-path .startos/build.key.pem s9pk pack --arch=x86_64 --no-assets -o basicswap_x86_64.s9pk
 ```
 
 The Dockerfile pins the upstream BasicSwap source and verifies coin release archive hashes. The SDK manifest defines the image and the persistent volume. To inspect a package before sideloading, run `start-cli s9pk inspect <artifact.s9pk> manifest`. Once signed, the same artifact should be used for testing and distribution.
