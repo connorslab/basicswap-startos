@@ -4,7 +4,7 @@ Testing beta for x86_64 StartOS 0.4. Operators can trade Bitcoin Blake2b (XBT) a
 
 ## What runs on the device
 
-- BasicSwap is pinned to [457b813 from the XBT integration PR](https://github.com/basicswap/basicswap/pull/885). The package carries the Nostr sender-address fix and a change that makes browser live updates use the same HTTPS service address.
+- BasicSwap is pinned to [the v0.19.5 XBT release](https://github.com/connorslab/basicswap/commit/ea6007773990f5771ac6ea0c1296757abb3532a9). The package carries the Nostr sender-address fix and a change that makes browser live updates use the same HTTPS service address.
 - BTC and XBT use separate Electrum wallets. XMR uses a local wallet RPC and a configurable restricted Monero node. Nostr is the only configured transport for offers and bids.
 - On the offers dashboard, select **Bitcoin Blake2b (XBT)** to chart its USD price. The 24-hour, six-month and one-year views use available observations for Bitcoin Blake2b. A longer range can show a shorter history when the source has fewer observations. [XBT.live market data](https://xbt.live/developers/)
 - The local Particl wallet supplies deterministic keys for BasicSwap. Its daemon starts at genesis with networking disabled. A Linux process filter also blocks outgoing socket connections from that daemon. The wallet and offer screens expose BTC, XBT and XMR. The package rejects requests to deposit or trade using its internal Particl wallet.
