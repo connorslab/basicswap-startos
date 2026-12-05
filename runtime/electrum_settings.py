@@ -60,7 +60,7 @@ def verify_index(coin, package):
                     raise ValueError("Local Electrum server did not return the requested header")
                 return reply["result"]
 
-            call("server.version", ["BasicSwap", ["1.4", "1.4.3"]], 1)
+            call("server.version", ["BasicSwap", ["1.4", "1.8" if coin == "xbt" else "1.4.3"]], 1)
             raw = bytes.fromhex(call("blockchain.block.header", [FORK_HEIGHT], 2))
     if coin == "xbt":
         XBTHeaderNet("mainnet").decode_header(raw, FORK_HEIGHT)
