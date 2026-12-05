@@ -65,13 +65,19 @@ const upstream0195 = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const privatePairs = VersionInfo.of({
   version: '0.1.0:8',
   releaseNotes: { en_US: 'Private test of local BTC and XBT indexers and XBT pairs with LTC, ETH and USDC on Arc.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:9',
+  releaseNotes: { en_US: 'Clarify how to set up liquidity offers, choose a price and review enabled templates.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs],
 })
