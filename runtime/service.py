@@ -73,14 +73,14 @@ def health():
     coins = api("wallets")
     if (ROOT / "monero-degraded").exists() and "XMR" not in coins:
         raise RuntimeError("BTC/XBT enabled. Monero RPC unavailable at startup; restart after it recovers.")
-    for coin in ("BTC", "XBT", "XMR"):
+    for coin in ("BTC", "XBT", "XMR", "LTC", "ETH", "USDC_ARC"):
         info = coins.get(coin, {})
         if coin == "XMR" and not info.get("wallet_synced"):
             raise RuntimeError("Monero wallet scan is behind or unavailable.")
         if (info.get("locked", True) or info.get("expected_seed") is not True
                 or float(info.get("synced") or 0) < 99.99):
             raise RuntimeError("Wallet synchronizing: " + coin)
-    print("BTC, XBT and XMR ready. Nostr connected. Particl wallet offline.")
+    print("BTC, XBT, XMR, LTC, ETH and USDC (Arc) ready. Nostr connected. Particl wallet offline.")
 
 
 def unlock():

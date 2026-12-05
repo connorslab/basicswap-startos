@@ -1,18 +1,18 @@
 # BasicSwap for StartOS
 
-This testing beta runs BasicSwap on x86_64 StartOS 0.4. It targets the XBT/BTC and XBT/XMR markets. Each installation creates separate wallets. The package uses Nostr for the order book and encrypted peer messages.
+This testing beta runs BasicSwap on x86_64 StartOS 0.4. This private build also enables XBT pairs with Litecoin, native Ethereum and USDC on Arc mainnet. Each installation creates separate wallets. The package uses Nostr for the order book and encrypted peer messages.
 
 ## Open the service
 
 1. Install **BasicSwap** from the testing registry or sideload the signed package, then start the service.
 2. In **Actions**, show the website password. Select **Open UI** and sign in. Your browser keeps its session as you navigate.
 3. In **Actions**, show the wallet password and store it privately. Use **Unlock wallets** after a service restart. Unlock the wallets before using **Rotate website password** so BasicSwap can update its sign-in settings. Wallet encryption and website sign-in use different passwords.
-4. In **Wallets**, check that Bitcoin Blake2b (XBT), Bitcoin (BTC), and Monero (XMR) report the expected network and sync status before depositing funds. StartOS can show the interface while the wallets are still connecting.
+4. In **Wallets**, check that Bitcoin Blake2b (XBT), Bitcoin (BTC), Monero (XMR), Litecoin (LTC), Ethereum (ETH) and USDC (Arc) report the expected network and sync status before depositing funds. StartOS can show the interface while the wallets are still connecting.
 5. To create an offer, choose the market and enter its amounts. **Public Network** is the recipient for a public order. **New Address** creates a local messaging identity for the sender. Review the terms, including auto-accept, before publishing.
 
 ## Connections
 
-BTC and XBT light wallets connect to their respective Electrum networks. The package also runs its own Monero wallet RPC. Use **Set Monero daemon** to choose a restricted HTTPS Monero node. A remote chain backend can associate wallet requests with this service.
+BTC uses local Fulcrum by default and XBT uses local Electrs Pruned. Configure Electrs Pruned to index the BLAKE2b chain. In **Actions → BTC and XBT wallet servers**, select local Electrs for BTC or public light wallet servers independently for either chain. Restart BasicSwap with no pending trades to apply the settings. The wallets keep their keys and addresses. Litecoin uses public Electrum servers. ETH and USDC on Arc use their respective mainnet RPC services. The package also runs its own Monero wallet RPC. Use **Set Monero daemon** to choose a restricted HTTPS Monero node. A remote chain backend can associate wallet requests with this service.
 
 BasicSwap uses the local Particl wallet to derive swap and messaging keys. The wallet component runs offline at genesis. It does not download a Particl blockchain, peer for Particl, or relay the order book. The browser and live updates share the StartOS service address. Wallet RPC stays inside the service.
 

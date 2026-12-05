@@ -16,11 +16,11 @@ export const manifest = setupManifest({
   donationUrl: null,
   description: {
     short: {
-      en_US: 'Trade Bitcoin Blake2b with Bitcoin or Monero using BasicSwap.',
+      en_US: 'Trade Bitcoin Blake2b with BTC, XMR, LTC, ETH or USDC on Arc.',
     },
     long: {
       en_US:
-        'Testing beta of the BasicSwap web interface for XBT, BTC and XMR. Offers and bids use Nostr. A local, offline Particl wallet supplies messaging keys without connecting to the Particl network or synchronizing its chain.',
+        'Private BasicSwap test package with local BTC and XBT wallet backends. Offers and bids use Nostr. A local, offline Particl wallet supplies messaging keys without connecting to the Particl network or synchronizing its chain.',
     },
   },
   volumes: ['main'],
