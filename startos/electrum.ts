@@ -21,15 +21,15 @@ export const selectElectrum = sdk.Action.withInput(
   'select-electrum',
   async () => ({
     name: 'BTC and XBT wallet servers',
-    description: 'Select an indexer for each wallet. Local mode keeps address lookups on this server.',
+    description: 'Choose where each wallet looks up transactions. You can use your StartOS server or public servers.',
     warning: 'Restart BasicSwap after current swaps finish to apply the change.',
     allowedStatuses: 'any', group: null, visibility: 'enabled', access: 'user',
   }),
   sdk.InputSpec.of({
     btc: sdk.Value.select({ name: 'Bitcoin (SHA-256)', default: defaults.btc,
-      values: { fulcrum: 'Local Fulcrum', electrs: 'Local Electrs', public: 'Public light wallet servers' } }),
+      values: { fulcrum: 'Local server (Fulcrum)', electrs: 'Local server (Electrs)', public: 'Public servers' } }),
     xbt: sdk.Value.select({ name: 'Bitcoin Blake2b', default: defaults.xbt,
-      values: { 'electrs-pruned': 'Local Electrs Pruned (BLAKE2b index)', public: 'Public light wallet servers' } }),
+      values: { 'electrs-pruned': 'Local server', public: 'Public servers' } }),
   }),
   async () => (await settings.read().once()) ?? defaults,
   async ({ effects, input }) => {

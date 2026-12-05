@@ -77,13 +77,19 @@ const setupWording = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const ammSafeguards = VersionInfo.of({
   version: '0.1.0:10',
   releaseNotes: { en_US: 'Reconcile sale budgets, check bid counterparties and reserve the paying currency before trading.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:11',
+  releaseNotes: { en_US: 'Simplify the local and public wallet server labels.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards],
 })
