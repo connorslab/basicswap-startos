@@ -118,7 +118,7 @@ def initialize(host, port, height):
                DEFAULT_XMR_RESTORE_HEIGHT=str(restore_height), DEFAULT_RESTORE_TIME=str(plan["time"]),
                CHECK_FOR_BSX_UPDATES="false")
     prepare_cmd(stage, "--withcoins=bitcoin,bitcoinblake2b,monero,litecoin,ethereum,arc", "--ltc-mode=electrum",
-                *[f"--{ticker}-electrum-server={local_server(package)}" for ticker, package in selection().items() if package != "public"], "--btc-mode=electrum", "--xbt-mode=electrum",
+                *[f"--{ticker}-electrum-server={local_server(package)}" for ticker, package in selection().items() if package not in ("public", "rpc")], "--btc-mode=electrum", "--xbt-mode=electrum",
                 "--htmlhost=127.0.0.1", "--wshost=127.0.0.1", "--particl_mnemonic", "--client-auth-password",
                 input_data=(seed + "\n" + web_password + "\n").encode(), env=env)
     prepare_cmd(stage, "--addnetwork=nostr", env=dict(os.environ, NOSTR_RELAYS=",".join(PUBLIC_RELAYS)))
@@ -163,13 +163,19 @@ def configure(host, port, path=CONFIG, fresh=False):
     selected = selection()
     if fresh:
         for ticker, package in selected.items():
-            if package != "public":
+            if package not in ("public", "rpc"):
                 config["chainclients"][COINS[ticker]]["startos_public_electrum"] = {}
     configure_servers(config, selected)
     coins = config["chainclients"]
-    for coin in ("bitcoin", "bitcoinblake2b"):
-        if coins[coin]["connection_type"] != "electrum" or coins[coin]["manage_daemon"]:
-            raise RuntimeError("BTC and XBT require native Electrum mode.")
+    from node_rpc import apply_node
+    for ticker, backend in selected.items():
+        wallet = coins[COINS[ticker]]
+        if backend.startswith("fulcrum"):
+            from electrum_settings import verify_index
+            verify_index(ticker, backend)
+        apply_node(ticker, wallet, backend)
+        if wallet["connection_type"] not in ("electrum", "rpc") or wallet["manage_daemon"]:
+            raise RuntimeError("Select a supported external wallet backend.")
     if coins["particl"]["bindir"] != "/opt/coins/particl" or not coins["particl"]["manage_daemon"]:
         raise RuntimeError("The internal Particl wallet must use the offline launcher.")
     coins["monero"].update(manage_daemon=False, manage_wallet_daemon=True, trusted_daemon=False,

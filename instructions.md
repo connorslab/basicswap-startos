@@ -12,13 +12,22 @@ This testing beta runs BasicSwap on x86_64 StartOS 0.4. This private build also 
 
 ## Connections
 
-BTC uses local Fulcrum by default and XBT uses local Electrs Pruned. Configure Electrs Pruned to index the BLAKE2b chain. In **Actions → BTC and XBT wallet servers**, choose **Local server (Electrs)** to use Electrs for BTC, or **Public servers** for either wallet. Restart BasicSwap with no pending trades to apply the settings. The wallets keep their keys and addresses. Litecoin uses public Electrum servers. ETH and USDC on Arc use their respective mainnet RPC services. The package also runs its own Monero wallet RPC. Use **Set Monero daemon** to choose a restricted HTTPS Monero node. A remote chain backend can associate wallet requests with this service.
+BTC starts with local Fulcrum and XBT starts with local Electrs Pruned. In **Actions → BTC and XBT wallet servers**, both wallets offer **Local Fulcrum**, **Local Fulcrum (pruned)**, **Local Electrs**, **Public Electrum servers**, and **Local node (RPC)**. For local Electrum, install the build for the wallet’s chain and let it sync. Each index serves one chain. The standard and BLAKE2b Fulcrum builds use the same StartOS package ID. Fulcrum Pruned has a separate ID and can run alongside either build.
+
+### Connect directly to your node
+
+1. Enable wallet RPC on the local Bitcoin service for BTC or Knots (BLAKE2b) for XBT. Create a separate RPC login for BasicSwap in that service. The login needs permission to create, load, unlock and use the swap wallets. BasicSwap uses an encrypted descriptor wallet and a separate watch-only wallet for each chain.
+2. In **Actions → Set node RPC login**, select the coin and enter its RPC username and password. BasicSwap verifies the chain at block 961,640 before saving the login.
+3. Select **Local node (RPC)** for that coin and restart BasicSwap after pending trades finish. This prepares the connection. In BasicSwap, unlock the wallets, open **Settings → Coins**, choose **Full Node (RPC)** for the same coin and apply. Review the balance and migration information there. Restart BasicSwap and unlock it to activate the node wallet.
+4. To return to Electrum, first select **Light Wallet (Electrum)** in BasicSwap’s coin settings while the node wallet is available. Then choose the Electrum server in StartOS, restart and unlock. Check the receive address and sync state after a mode change. Back up the BasicSwap service and node wallets before switching modes.
+
+Litecoin uses public Electrum servers. ETH and USDC on Arc use their respective mainnet RPC services. The package also runs its own Monero wallet RPC. Use **Set Monero daemon** to choose a restricted HTTPS Monero node. A remote chain backend can associate wallet requests with this service.
 
 BasicSwap uses the local Particl wallet to derive swap and messaging keys. The wallet component runs offline at genesis. It does not download a Particl blockchain, peer for Particl, or relay the order book. The browser and live updates share the StartOS service address. Wallet RPC stays inside the service.
 
 ## Backups and recovery
 
-Open **Wallets → Back up wallets → Download encrypted backup** in BasicSwap. Save the file and keep the wallet password separately. Use **Actions → Show wallet password** in StartOS to retrieve it. The file protects the wallet recovery words and the original Monero scan height.
+Open **Wallets â†’ Back up wallets â†’ Download encrypted backup** in BasicSwap. Save the file and keep the wallet password separately. Use **Actions â†’ Show wallet password** in StartOS to retrieve it. The file protects the wallet recovery words and the original Monero scan height.
 
 To see the words on the server, SSH into StartOS from a private terminal, then run these commands one at a time. The first opens the BasicSwap service shell. The second asks for confirmation before displaying the words. Record them in order, together with the Monero restore height, then exit the shell. [Start9's service terminal instructions](https://docs.start9.com/start-os/0.4.0.x/service-containers.html)
 

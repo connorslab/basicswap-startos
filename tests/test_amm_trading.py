@@ -54,7 +54,7 @@ class AMMTradingTest(unittest.TestCase):
         worker._fee_reserve_cache.clear()
         self.coins = [
             dict(id=int(coin), name=name, ticker=coin.name, min_amount="0.001",
-                 max_amount="100000", active=True)
+                 max_amount="100000", decimal_places=8, active=True)
             for coin, name in ((Coins.XBT, XBT), (Coins.LTC, LTC))
         ]
         self.market_offer = {
@@ -287,3 +287,38 @@ class AMMTradingTest(unittest.TestCase):
         worker.write_state(page_amm.get_amm_state_path(client), legacy)
         self.assertFalse(page_amm.reconcile_disabled_offers(client))
         client.revokeOffer.assert_not_called()
+
+    def test_receiving_minimum_after_rate_conversion(self):
+        self.coins[1]["min_amount"] = "1.00000000"
+        template = self.config["offers"][0]
+        for rate, accepted in ((0.999999994, False), (1, True)):
+            with self.subTest(rate=rate):
+                state = {}
+                self.actions.clear()
+                template["minrate"] = rate
+                worker.process_offers(self.args, self.config, state)
+                self.assertEqual(bool(self.actions), accepted)
+                self.assertNotIn("pending_action", state)
+
+    def test_native_amount_rejection_releases_intent(self):
+        from basicswap import js_server
+        from basicswap.util import OfferAmountError
+
+        message = "To amount below min value for chain"
+        handler = SimpleNamespace(server=SimpleNamespace(swap_client=Mock()))
+        with patch.object(js_server, "postNewOffer", side_effect=OfferAmountError(message)):
+            response = json.loads(js_server.js_offers(handler, ["", "json", "offers", "new"], "{}", True))
+        state = {}
+        with patch.object(worker, "read_json_api", return_value=response):
+            with self.assertRaisesRegex(ValueError, message):
+                worker.submit(self.args, state, self.config["offers"][0], "offers/new", {})
+        self.assertNotIn("pending_action", worker.safety.load_state(self.args.statefile))
+        worker.process_offers(self.args, self.config, state)
+        self.assertEqual([x[0] for x in self.actions], ["offers/new"])
+
+    def test_unclassified_error_still_holds_intent(self):
+        state = {}
+        with patch.object(worker, "read_json_api", return_value={"error": "Connection lost"}):
+            with self.assertRaisesRegex(ValueError, "outcome uncertain"):
+                worker.submit(self.args, state, self.config["offers"][0], "offers/new", {})
+        self.assertIn("pending_action", worker.safety.load_state(self.args.statefile))

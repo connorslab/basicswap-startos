@@ -1,0 +1,14 @@
+--- a/basicswap/basicswap.py
++++ b/basicswap/basicswap.py
+@@ -17331,6 +17331,11 @@
+ 
+     def editSettings(self, coin_name: str, data):
+         self.log.info(f"Updating settings {coin_name}.")
++        if coin_name in ("bitcoin", "bitcoinblake2b") and data.get("connection_type") == "rpc":
++            ensure(self.settings["chainclients"][coin_name].get("startos_rpc_ready"),
++                   "Select Local node (RPC) in StartOS and restart BasicSwap first.")
++            data = dict(data, manage_daemon=False)
++
+         settings_changed = False
+         suggest_reboot = False
+         migration_message = None

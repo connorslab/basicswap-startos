@@ -83,13 +83,19 @@ const ammSafeguards = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const walletServerLabels = VersionInfo.of({
   version: '0.1.0:11',
   releaseNotes: { en_US: 'Simplify the local and public wallet server labels.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:12',
+  releaseNotes: { en_US: 'Check AMM offer minimums and add matching BTC and XBT Electrum and direct node RPC settings.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels],
 })

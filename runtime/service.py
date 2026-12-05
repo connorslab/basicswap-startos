@@ -229,6 +229,13 @@ def main():
         health()
     elif cmd == "unlock-wallet":
         unlock()
+    elif cmd == "set-node-login":
+        from node_rpc import set_login
+        value = json.load(sys.stdin)
+        set_login(value["coin"], value["user"], value["password"])
+    elif cmd == "check-servers":
+        from electrum_settings import check_selection
+        check_selection(json.load(sys.stdin))
     elif cmd == "rotate-web-password":
         rotate()
     else:
