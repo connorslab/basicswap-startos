@@ -8,6 +8,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from electrum_settings import COINS, configure_servers, local_server, selection
+
 from basicswap.contrib.mnemonic import Mnemonic
 
 ROOT = Path("/data/orderbook")
@@ -115,18 +117,29 @@ def initialize(host, port, height):
                XMR_RPC_PORT=str(port), XMR_MANAGE_DAEMON="false", XMR_WALLET_MANAGE_DAEMON="true",
                DEFAULT_XMR_RESTORE_HEIGHT=str(restore_height), DEFAULT_RESTORE_TIME=str(plan["time"]),
                CHECK_FOR_BSX_UPDATES="false")
-    prepare_cmd(stage, "--withcoins=bitcoin,bitcoinblake2b,monero", "--btc-mode=electrum", "--xbt-mode=electrum",
+    prepare_cmd(stage, "--withcoins=bitcoin,bitcoinblake2b,monero,litecoin,ethereum,arc", "--ltc-mode=electrum",
+                *[f"--{ticker}-electrum-server={local_server(package)}" for ticker, package in selection().items() if package != "public"], "--btc-mode=electrum", "--xbt-mode=electrum",
                 "--htmlhost=127.0.0.1", "--wshost=127.0.0.1", "--particl_mnemonic", "--client-auth-password",
                 input_data=(seed + "\n" + web_password + "\n").encode(), env=env)
     prepare_cmd(stage, "--addnetwork=nostr", env=dict(os.environ, NOSTR_RELAYS=",".join(PUBLIC_RELAYS)))
-    configure(host, port, stage / "basicswap.json")
+    configure(host, port, stage / "basicswap.json", fresh=True)
     atomic_file(stage / ".wallets-prepared", "1\n")
     DATA.symlink_to(stage.name, target_is_directory=True)
     atomic_file(READY, "1\n")
     intent.unlink()
 
 
-def configure(host, port, path=CONFIG):
+def add_draft_wallets():
+    """Resume at the first missing coin after an interrupted private-package upgrade."""
+    for coin in ("litecoin", "ethereum", "arc"):
+        if coin in json.loads(CONFIG.read_text())["chainclients"]:
+            continue
+        args = ["--ltc-mode=electrum"] if coin == "litecoin" else []
+        prepare_cmd(DATA, f"--addcoin={coin}", *args,
+                    env=dict(os.environ, WALLET_ENCRYPTION_PWD=read_password(WALLET_PASS)))
+
+
+def configure(host, port, path=CONFIG, fresh=False):
     config = json.loads(path.read_text())
     if not config.get("client_auth_hash"):
         raise RuntimeError("Native web password protection is required.")
@@ -147,6 +160,12 @@ def configure(host, port, path=CONFIG):
                     or parts.path or parts.query or parts.fragment or parts.username or parts.password):
                 raise RuntimeError("Invalid StartOS web origin.")
         config["allowed_hosts"] = origins
+    selected = selection()
+    if fresh:
+        for ticker, package in selected.items():
+            if package != "public":
+                config["chainclients"][COINS[ticker]]["startos_public_electrum"] = {}
+    configure_servers(config, selected)
     coins = config["chainclients"]
     for coin in ("bitcoin", "bitcoinblake2b"):
         if coins[coin]["connection_type"] != "electrum" or coins[coin]["manage_daemon"]:

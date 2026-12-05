@@ -1,4 +1,5 @@
 import { buildManifest } from '@start9labs/start-sdk'
+import { electrumDependencies } from './electrum'
 import { actions } from './actions'
 import { interfaces, syncOrigins } from './interfaces'
 import { manifest as definition } from './manifest'
@@ -14,7 +15,7 @@ export const init = sdk.setupInit(
   backups.restoreInit,
   versionGraph,
   interfaces,
-  sdk.setupDependencies(async () => ({})),
+  electrumDependencies,
   actions,
   syncOrigins,
 )

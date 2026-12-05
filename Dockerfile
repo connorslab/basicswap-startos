@@ -17,7 +17,7 @@ RUN curl -fsSL --retry 3 "$PART_URL" -o particl.tar.gz && curl -fsSL --retry 3 "
 COPY runtime/offline-particl.c /tmp/build/
 RUN cc -Wall -Wextra -Werror -O2 -o /opt/coins/particl/particld offline-particl.c
 COPY patches/ /tmp/build/patches/
-RUN cd /opt/basicswap && git apply /tmp/build/patches/nostr-local-sender.patch && \
+RUN cd /opt/basicswap && git apply /tmp/build/patches/draft-xbt-pairs.patch && git apply /tmp/build/patches/nostr-local-sender.patch && \
     git apply /tmp/build/patches/startos-same-origin-ws.patch && \
     git apply /tmp/build/patches/startos-internal-particl.patch && \
     git apply /tmp/build/patches/startos-mobile-wallets.patch && \

@@ -1,3 +1,4 @@
+import { selectElectrum } from './electrum'
 import { data, sdk } from './sdk'
 import { setMoneroEndpoint } from './monero'
 
@@ -164,3 +165,4 @@ export const actions = sdk.Actions.of()
   .addAction(unlockWallets)
   .addAction(backupGuide)
   .addAction(setMoneroEndpoint)
+  .addAction(selectElectrum)

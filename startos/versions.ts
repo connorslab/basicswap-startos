@@ -57,7 +57,7 @@ const walletRecovery = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const upstream0195 = VersionInfo.of({
   version: '0.1.0:7',
   releaseNotes: {
     en_US: 'Update BasicSwap to v0.19.5 to fix a remote crash during Monero swaps.',
@@ -65,7 +65,13 @@ const current = VersionInfo.of({
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:8',
+  releaseNotes: { en_US: 'Private test of local BTC and XBT indexers and XBT pairs with LTC, ETH and USDC on Arc.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195],
 })

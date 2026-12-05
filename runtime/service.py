@@ -18,7 +18,7 @@ from basicswap.util.rfc2440 import verify_rfc2440_password
 from monero_relay import PORT as MONERO_RELAY_PORT
 from recovery import show_recovery
 from setup_wallets import (CONFIG, DATA, PYTHON, READY, ROOT, WALLET_PASS, WEB_PASS,
-                          atomic_file, configure, endpoint, initialize, read_password, verified_height)
+                          add_draft_wallets, atomic_file, configure, endpoint, initialize, read_password, verified_height)
 
 BASE = "http://127.0.0.1:12700"
 
@@ -138,6 +138,7 @@ def native_start_args(start_relay):
                 DATA / "particl/bsx_wallet/wallet.dat", DATA / "monero/wallets/swap_wallet.keys")
     if not all(p.is_file() for p in required):
         raise RuntimeError("Missing wallet state. Restore a complete backup; existing files preserved.")
+    add_draft_wallets()
     try:
         verified_height(host, port)
     except (OSError, ValueError, KeyError, RuntimeError):

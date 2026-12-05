@@ -32,5 +32,9 @@ export const manifest = setupManifest({
       arch: ['x86_64'],
     },
   },
-  dependencies: {},
+  dependencies: {
+    fulcrum: { optional: true, description: 'Local SHA-256 Electrum index.', metadata: { title: 'Fulcrum', icon: 'https://raw.githubusercontent.com/Start9Labs/fulcrum-startos/HEAD/icon.png' } },
+    electrs: { optional: true, description: 'Alternative local SHA-256 index.', metadata: { title: 'Electrs', icon: 'https://raw.githubusercontent.com/Start9Labs/electrs-startos/HEAD/icon.svg' } },
+    'electrs-pruned': { optional: true, description: 'Local XBT Electrum index configured for Bitcoin Blake2b.', metadata: { title: 'Electrs Pruned', icon: 'https://raw.githubusercontent.com/paulscode/electrs-pruned-startos/HEAD/icon.svg' } },
+  },
 })
