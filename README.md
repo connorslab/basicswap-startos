@@ -1,14 +1,22 @@
 # BasicSwap for StartOS
 
-Testing beta for x86_64 StartOS 0.4. Operators can trade Bitcoin Blake2b (XBT) against Bitcoin (BTC) or Monero (XMR) from a phone or desktop. The [operator instructions](instructions.md) cover setup, wallet unlock, and recovery.
+BasicSwap for x86-64 StartOS 0.4 supports XBT/BTC, XBT/XMR, XBT/LTC, XBT/ETH and XBT/USDC on Arc. The [operator instructions](instructions.md) cover setup, wallet unlock, and recovery.
 
 ## What runs on the device
 
 - BasicSwap is pinned to [the v0.19.5 XBT release](https://github.com/connorslab/basicswap/commit/ea6007773990f5771ac6ea0c1296757abb3532a9). The package carries the Nostr sender-address fix and a change that makes browser live updates use the same HTTPS service address.
-- BTC and XBT use separate Electrum wallets. XMR uses a local wallet RPC and a configurable restricted Monero node. Nostr is the only configured transport for offers and bids.
+- BTC and XBT each support a local Electrum server, public Electrum servers or direct node RPC. XMR uses a local wallet RPC and a configurable restricted Monero node. Nostr is the only configured transport for offers and bids.
 - On the offers dashboard, select **Bitcoin Blake2b (XBT)** to chart its USD price. The 24-hour, six-month and one-year views use available observations for Bitcoin Blake2b. A longer range can show a shorter history when the source has fewer observations. [XBT.live market data](https://xbt.live/developers/)
-- The local Particl wallet supplies deterministic keys for BasicSwap. Its daemon starts at genesis with networking disabled. A Linux process filter also blocks outgoing socket connections from that daemon. The wallet and offer screens expose BTC, XBT and XMR. The package rejects requests to deposit or trade using its internal Particl wallet.
+- The local Particl wallet supplies deterministic keys for BasicSwap. Its daemon starts at genesis with networking disabled. A Linux process filter also blocks outgoing socket connections from that daemon. The wallet and offer screens expose the six trading wallets. The package rejects requests to deposit or trade using its internal Particl wallet.
 - Each install initializes a fresh encrypted wallet set in the StartOS service volume. An authenticated WebSocket proxy shares the browser session with BasicSwap. Its allowed origins come from the service addresses registered with StartOS. To rotate the website password, unlock the wallets first so BasicSwap can open its native settings page.
+
+## Collaborating on the StartOS package
+
+Use [`startos-dev`](https://github.com/connorslab/basicswap-startos/tree/startos-dev) as the base for package changes. Fork the repository, create a topic branch from `startos-dev`, then open a pull request targeting `startos-dev`. The StartOS definitions live in `startos/`, service startup and wallet adapters in `runtime/`, and changes to the pinned BasicSwap source in `patches/`.
+
+Every push to `startos-dev` and pull request targeting it builds the x86-64 package on GitHub. To try a change, open its [build run](https://github.com/connorslab/basicswap-startos/actions/workflows/startos-build.yml), download the commit-labelled artifact under **Artifacts**, and unzip it. On Linux, run `sha256sum -c SHA256SUMS` in that directory. The bundle contains the installable `basicswap_x86_64.s9pk` and its StartOS manifest. Pull request artifacts identify the tested merge commit. Sign in to GitHub to download Actions artifacts, which are retained for 30 days.
+
+Each CI run generates a disposable signing key. Sideload these builds on a test StartOS instance with disposable wallets. For an existing installation, get the Paperclip-signed package and signed checksums from [GitHub Releases](https://github.com/connorslab/basicswap-startos/releases). These downloads work independently of the Paperclip registry.
 
 ## Build the testing beta
 
@@ -25,4 +33,4 @@ The Dockerfile pins the upstream BasicSwap source and verifies coin release arch
 
 ## Validation
 
-Verify sign-in across browser navigation, authenticated live updates, all three wallets, Nostr relay connectivity, and both market pairs. After restarting the service, verify the same wallets unlock and the Particl component still reports zero peers and genesis height. Test backups with unfunded wallets and an isolated restore that cannot advertise duplicate orders. Only publish an offer on a public relay when an operator deliberately confirms one.
+Verify sign-in across browser navigation, authenticated live updates, the enabled wallets, Nostr relay connectivity, and the markets affected by your change. After restarting the service, verify the same wallets unlock and the Particl component still reports zero peers and genesis height. Test backups with unfunded wallets and an isolated restore that cannot advertise duplicate orders. Only publish an offer on a public relay when an operator deliberately confirms one.

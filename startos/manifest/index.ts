@@ -20,7 +20,7 @@ export const manifest = setupManifest({
     },
     long: {
       en_US:
-        'Private BasicSwap test package with local BTC and XBT wallet backends. Offers and bids use Nostr. A local, offline Particl wallet supplies messaging keys without connecting to the Particl network or synchronizing its chain.',
+        'BasicSwap beta with local and remote BTC and XBT wallet backends. Offers and bids use Nostr. A local, offline Particl wallet supplies messaging keys without connecting to the Particl network or synchronizing its chain.',
     },
   },
   volumes: ['main'],

@@ -1,6 +1,6 @@
 # BasicSwap for StartOS
 
-This testing beta runs BasicSwap on x86_64 StartOS 0.4. This private build also enables XBT pairs with Litecoin, native Ethereum and USDC on Arc mainnet. Each installation creates separate wallets. The package uses Nostr for the order book and encrypted peer messages.
+This testing beta runs BasicSwap on x86_64 StartOS 0.4. The available XBT pairs are BTC, XMR, LTC, native ETH and USDC on Arc. Each installation creates separate wallets. The package uses Nostr for the order book and encrypted peer messages.
 
 ## Open the service
 

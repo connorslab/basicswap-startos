@@ -5,3 +5,5 @@ ncc-cache/
 *.s9pk
 __pycache__/
 *.pyc
+.startos/
+dist/

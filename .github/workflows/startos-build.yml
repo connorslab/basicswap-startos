@@ -1,0 +1,70 @@
+name: Build StartOS package
+on:
+  push:
+    branches: [startos-dev]
+  pull_request:
+    branches: [startos-dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: startos-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  x86_64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Install StartOS build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y podman squashfs-tools
+          cd "$RUNNER_TEMP"
+          curl -fLsS --retry 3 -o start-cli.deb https://github.com/Start9Labs/start-technologies/releases/download/start-cli%2Fv2.5.2/start-cli_2.5.2_amd64.deb
+          echo '6ea636177adabce54d4ffa6a39c8372bcf6bb5f22823751c6b04faa6ce1afe9c  start-cli.deb' | sha256sum -c -
+          dpkg-deb -x start-cli.deb cli
+          echo "$RUNNER_TEMP/cli/usr/bin" >> "$GITHUB_PATH"
+      - name: Build the runtime and package definition
+        run: |
+          npm ci
+          npm run check
+          sudo podman build --platform linux/amd64 --tag localhost/basicswap:ci .
+          image=$(sudo podman image inspect --format '{{.Id}}' localhost/basicswap:ci)
+          export BSX_PACKAGE_IMAGE_ID="sha256:${image#sha256:}"
+          echo "BSX_PACKAGE_IMAGE_ID=$BSX_PACKAGE_IMAGE_ID" >> "$GITHUB_ENV"
+          npm run build
+      - name: Test the built image
+        run: |
+          run=(sudo podman run --rm --network none -e PYTHONPATH=/opt:/opt/runtime:/opt/basicswap)
+          "${run[@]}" -v "$PWD/tests:/qa:ro" --entrypoint python "$BSX_PACKAGE_IMAGE_ID" -m unittest discover -s /qa
+          "${run[@]}" --entrypoint python "$BSX_PACKAGE_IMAGE_ID" -m unittest tests.basicswap.test_createoffers_state tests.basicswap.test_amm_config_api tests.basicswap.test_offer_tracking
+          "${run[@]}" --entrypoint cat "$BSX_PACKAGE_IMAGE_ID" /opt/basicswap/basicswap/static/js/modules/api-manager.js > "$RUNNER_TEMP/api-manager.js"
+          BSX_CHART_API="$RUNNER_TEMP/api-manager.js" node --test tests/test_chart_requests.cjs
+      - name: Pack and inspect the test build
+        run: |
+          mkdir -p dist
+          mkdir -m 700 .startos
+          openssl genpkey -algorithm ED25519 -out .startos/build.key.pem
+          trap 'rm -f .startos/build.key.pem' EXIT
+          sudo git config --global --add safe.directory "$PWD"
+          sudo env PATH="$PATH" BSX_PACKAGE_IMAGE_ID="$BSX_PACKAGE_IMAGE_ID" start-cli --id-key-path "$PWD/.startos/build.key.pem" s9pk pack --no-assets --arch=x86_64 -o dist/basicswap_x86_64.s9pk
+          start-cli s9pk inspect dist/basicswap_x86_64.s9pk manifest > dist/manifest.json
+          jq -e --arg commit "$(git rev-parse HEAD)" '.id == "basicswap" and .gitHash == $commit' dist/manifest.json
+          start-cli s9pk inspect dist/basicswap_x86_64.s9pk cat images/x86_64/basicswap.squashfs > "$RUNNER_TEMP/runtime.squashfs"
+          unsquashfs -cat "$RUNNER_TEMP/runtime.squashfs" opt/runtime/service.py | cmp runtime/service.py -
+          (cd dist && sha256sum basicswap_x86_64.s9pk manifest.json > SHA256SUMS)
+      - name: Upload StartOS test build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: basicswap-startos-x86_64-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
