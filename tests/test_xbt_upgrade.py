@@ -1,3 +1,4 @@
+import json
 import sqlite3
 import tempfile
 import time
@@ -18,6 +19,9 @@ class TestXbtUpgrade(unittest.TestCase):
         self.path = Path(work.name, "db.sqlite")
         create_db(str(self.path), None)
         self.old = 87  # Synthetic prior wallet index.
+        self.config = self.path.with_name("basicswap.json")
+        self.original = json.dumps({"chainclients": {"bitcoinblake2b": {"coin_id": self.old, "keep": True}}})
+        self.config.write_text(self.original)
         with sqlite3.connect(self.path) as db:
             db.execute("INSERT INTO wallets (coin_id,balance_type,wallet_data) VALUES (?,0,json_object('name',?))",
                        (self.old, chainparams[Coins.XBT]["display_name"]))
@@ -36,6 +40,12 @@ class TestXbtUpgrade(unittest.TestCase):
             self.assertEqual(db.execute("SELECT offer_id,coin_to,active_ind FROM offers").fetchall(),
                              [(b"ours", int(Coins.XBT), 0)])
             index, = db.execute("SELECT value FROM kv_int WHERE key='paperclip_xbt_wallet_key_index'").fetchone()
+        self.assertEqual(json.loads(self.config.read_text())["chainclients"]["bitcoinblake2b"],
+                         {"coin_id": int(Coins.XBT), "keep": True})
+        self.assertEqual(self.config.with_name("before-xbt-id-basicswap.json").read_text(), self.original)
+        self.config.write_text(self.original)
+        migrate(self.path)
+        self.assertEqual(json.loads(self.config.read_text())["chainclients"]["bitcoinblake2b"]["coin_id"], int(Coins.XBT))
         client = Mock(_xbt_wallet_key_index=index)
         BasicSwap.getWalletKey(client, Coins.XBT, 1)
         client.getWalletKeyAtPath.assert_called_once_with(f"44445555h/1h/{self.old}/1")

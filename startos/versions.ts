@@ -44,7 +44,7 @@ const marketMaker = VersionInfo.of({
 const moneroSync = VersionInfo.of({
   version: '0.1.0:5',
   releaseNotes: {
-    en_US: 'Restore Monero wallet synchronization and show the wallet’s scan progress against the chain tip.',
+    en_US: 'Restore Monero wallet synchronization and show the walletâ€™s scan progress against the chain tip.',
   },
   migrations: {},
 })
@@ -95,13 +95,19 @@ const walletBackends = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const wireId = VersionInfo.of({
   version: '0.1.0:13',
   releaseNotes: { en_US: 'Use coin ID 23 for XBT offers and preserve existing wallet addresses. Finish pending XBT swaps and revoke open offers before updating.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:14',
+  releaseNotes: { en_US: 'Update the persisted XBT connection setting alongside the wallet database. Upgrades from revision 13 resume automatically.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId],
 })

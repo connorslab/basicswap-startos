@@ -125,6 +125,7 @@ def has_monero_swaps():
 
 
 def native_start_args(start_relay):
+    from xbt_upgrade import migrate
     host, port = endpoint()
     validation = ROOT / "verified-xmr-endpoint"
     degraded = ROOT / "monero-degraded"
@@ -132,13 +133,13 @@ def native_start_args(start_relay):
         height = verified_height(host, port)
         start_relay(host, port)
         initialize(host, port, height)
+        migrate(DATA / 'db.sqlite')
         atomic_file(validation, json.dumps([host, port]))
         return []
     required = (CONFIG, WEB_PASS, WALLET_PASS, DATA / "db.sqlite",
                 DATA / "particl/bsx_wallet/wallet.dat", DATA / "monero/wallets/swap_wallet.keys")
     if not all(p.is_file() for p in required):
         raise RuntimeError("Missing wallet state. Restore a complete backup; existing files preserved.")
-    from xbt_upgrade import migrate
     migrate(DATA / 'db.sqlite')
     add_draft_wallets()
     try:
