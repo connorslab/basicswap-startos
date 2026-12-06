@@ -119,13 +119,19 @@ const orderbookControls = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const sellingCoinMinimum = VersionInfo.of({
   version: '0.1.0:17',
   releaseNotes: { en_US: 'The AMM offer editor uses the selling coin minimum. BTC offers can start at 25,000 sats.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:18',
+  releaseNotes: { en_US: 'Fix Smart Buy redeem-fee estimates for EVM pairs, count known counterparties in both swap roles for auto-accept, and apply the configured minimum lock time in the offer form.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum],
 })
