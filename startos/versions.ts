@@ -107,13 +107,19 @@ const persistedWireId = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const nostrRevokes = VersionInfo.of({
   version: '0.1.0:15',
   releaseNotes: { en_US: 'Lower the BTC offer minimum to 25,000 sats. Refresh open and sent offers after a Nostr relay accepts a revocation. Both peers need the lower minimum for smaller offers.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:16',
+  releaseNotes: { en_US: 'Fix the sort arrows and filter removal symbol on the public and personal order books. Each click advances the sort once.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes],
 })
