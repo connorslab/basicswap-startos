@@ -138,6 +138,8 @@ def native_start_args(start_relay):
                 DATA / "particl/bsx_wallet/wallet.dat", DATA / "monero/wallets/swap_wallet.keys")
     if not all(p.is_file() for p in required):
         raise RuntimeError("Missing wallet state. Restore a complete backup; existing files preserved.")
+    from xbt_upgrade import migrate
+    migrate(DATA / 'db.sqlite')
     add_draft_wallets()
     try:
         verified_height(host, port)

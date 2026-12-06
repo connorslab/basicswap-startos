@@ -89,13 +89,19 @@ const walletServerLabels = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const walletBackends = VersionInfo.of({
   version: '0.1.0:12',
   releaseNotes: { en_US: 'Check AMM offer minimums and add matching BTC and XBT Electrum and direct node RPC settings.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:13',
+  releaseNotes: { en_US: 'Use coin ID 23 for XBT offers and preserve existing wallet addresses. Finish pending XBT swaps and revoke open offers before updating.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends],
 })

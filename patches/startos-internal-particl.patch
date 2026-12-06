@@ -51,7 +51,7 @@ index cf5598c..243c6a1 100644
 --- a/basicswap/chainparams.py
 +++ b/basicswap/chainparams.py
 @@ -50,6 +50,15 @@ class Coins(IntEnum):
-     XBT = 22
+     XBT = 23
  
  
 +# StartOS only: these coin clients supply the private local key wallet.

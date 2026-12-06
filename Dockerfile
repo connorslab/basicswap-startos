@@ -2,8 +2,8 @@ FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2c
 ARG TARGETARCH=amd64
 RUN test "$TARGETARCH" = amd64 && apt-get update && apt-get install -y --no-install-recommends build-essential ca-certificates cmake curl git pkg-config && rm -rf /var/lib/apt/lists/*
 WORKDIR /tmp/build
-ADD https://codeload.github.com/connorslab/basicswap/tar.gz/ea6007773990f5771ac6ea0c1296757abb3532a9 /tmp/build/basicswap.tgz
-RUN echo '227c81b73689b7c8e2995d364f6e2e6258daef6a4631f2607496af5b18dce021  basicswap.tgz' | sha256sum -c - && mkdir -p /opt/basicswap && tar -xf basicswap.tgz --strip-components=1 -C /opt/basicswap
+ADD https://codeload.github.com/connorslab/basicswap/tar.gz/708fc567b977f9bef5fdc85f5d9b7d41e2107d9f /tmp/build/basicswap.tgz
+RUN echo 'ed699735ad14359af71d91d3dcefb823ef5ff56206c05a5d16c54cd7e175e9c0  basicswap.tgz' | sha256sum -c - && mkdir -p /opt/basicswap && tar -xf basicswap.tgz --strip-components=1 -C /opt/basicswap
 COPY runtime/gateway-requirements.txt /tmp/build/
 RUN python -m venv /opt/venv && CMAKE_BUILD_PARALLEL_LEVEL=2 /opt/venv/bin/pip install --no-cache-dir --require-hashes -r /opt/basicswap/requirements.txt -r /tmp/build/gateway-requirements.txt
 ARG PART_URL=https://github.com/particl/particl-core/releases/download/v27.2.6.0/particl-27.2.6.0_nousb-x86_64-linux-gnu.tar.gz
@@ -23,7 +23,7 @@ RUN cd /opt/basicswap && git apply /tmp/build/patches/draft-xbt-pairs.patch && g
     git apply /tmp/build/patches/startos-mobile-wallets.patch && \
     git apply /tmp/build/patches/wallet-recovery-backup.patch && \
     git apply /tmp/build/patches/startos-xbt-price-chart.patch && git apply /tmp/build/patches/startos-amm-worker.patch && \
-    git apply /tmp/build/patches/startos-monero-sync.patch && git apply /tmp/build/patches/amm-setup-wording.patch && git apply /tmp/build/patches/amm-trading-safeguards.patch && git apply /tmp/build/patches/amm-offer-minimum.patch && git apply /tmp/build/patches/startos-node-rpc.patch
+    git apply /tmp/build/patches/startos-monero-sync.patch && git apply /tmp/build/patches/amm-setup-wording.patch && git apply /tmp/build/patches/amm-trading-safeguards.patch && git apply /tmp/build/patches/amm-offer-minimum.patch && git apply /tmp/build/patches/startos-node-rpc.patch && git apply /tmp/build/patches/xbt-wallet-derivation.patch
 
 FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
 ENV HOME=/data/orderbook PYTHONPATH=/opt/basicswap PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH=/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin

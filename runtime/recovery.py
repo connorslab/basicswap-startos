@@ -2,6 +2,7 @@
 import base64
 import json
 import os
+import sqlite3
 import stat
 import subprocess
 import sys
@@ -47,6 +48,15 @@ def _restore_height(root):
     return int(value) if value.isdigit() and len(value) <= 10 else None
 
 
+def _xbt_recovery(root):
+    database = root / "data" / "db.sqlite"
+    if not database.is_file():
+        return {}
+    with sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True) as db:
+        row = db.execute("SELECT value FROM kv_int WHERE key='paperclip_xbt_wallet_key_index'").fetchone()
+        return {"xbt_wallet_key_index": row[0]} if row else {}
+
+
 def _backup_password(root):
     try:
         saved = _private_record(root / "wallet-password", 44)
@@ -67,6 +77,7 @@ def encrypted_backup(root=ROOT):
     password = _backup_password(root)
     payload = json.dumps({
         "format": "basicswap-wallet-recovery", "version": 1,
+        **_xbt_recovery(root),
         "master_mnemonic": phrase, "monero_restore_height": _restore_height(root),
     }, indent=2).encode("ascii") + b"\n"
     try:
@@ -109,6 +120,9 @@ def show_recovery(root=ROOT):
         terminal.write("BasicSwap master recovery phrase. Record the words in order.\n")
         for index, word in enumerate(phrase.split(), 1):
             terminal.write(f"{index:2d}. {word}\n")
+        legacy = _xbt_recovery(root)
+        if legacy:
+            terminal.write(f"Original XBT wallet derivation index: {legacy['xbt_wallet_key_index']}\n")
         if height is None:
             terminal.write("Original Monero scan height unavailable. Use height 0 if unknown.\n")
         else:
