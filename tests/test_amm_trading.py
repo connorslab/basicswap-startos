@@ -251,7 +251,7 @@ class AMMTradingTest(unittest.TestCase):
         from urllib.parse import urlencode
         from basicswap.ui import page_amm
 
-        client = SimpleNamespace(data_dir=str(Path(self.args.statefile).parent), log=Mock(),
+        client = SimpleNamespace(data_dir=str(Path(self.args.statefile).parent), chain="mainnet", log=Mock(),
                                  getOffer=Mock(), getTime=lambda: 100, revokeOffer=Mock())
         t = self.config["offers"][0]
         t["enabled"] = False

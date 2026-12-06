@@ -327,7 +327,7 @@ index 88ea824..f859f35 100644
  
  {% include 'footer.html' %}
 diff --git a/basicswap/ui/page_amm.py b/basicswap/ui/page_amm.py
-index 839bbdd..72760ee 100644
+index 839bbdd..b8abcc1 100644
 --- a/basicswap/ui/page_amm.py
 +++ b/basicswap/ui/page_amm.py
 @@ -15,9 +15,12 @@ import traceback
@@ -443,6 +443,22 @@ index 839bbdd..72760ee 100644
                  errors.append(f"{label}: amount_step must be a number")
  
          if "offer_valid_seconds" in offer:
+@@ -1425,12 +1450,12 @@ def validate_amm_config(config_data):
+ 
+         if offer_mode == "fixed_total":
+             try:
+-                total_to_sell = float(offer.get("total_to_sell", 0))
+-                if total_to_sell < amount:
++                total_to_sell = Decimal(str(offer.get("total_to_sell", 0)))
++                if not total_to_sell.is_finite() or total_to_sell < amount:
+                     errors.append(
+                         f"{label}: total_to_sell must be at least the offer amount"
+                     )
+-            except (TypeError, ValueError):
++            except (InvalidOperation, ValueError):
+                 errors.append(f"{label}: total_to_sell must be a number")
+ 
+     bids = config_data.get("bids", [])
 @@ -1736,7 +1761,7 @@ def amm_config_api(swap_client, post_string, params=None):
          except json.JSONDecodeError as e:
              return {"success": False, "error": f"Invalid JSON: {str(e)}"}
@@ -452,3 +468,15 @@ index 839bbdd..72760ee 100644
          if validation_errors:
              return {
                  "success": False,
+diff --git a/tests/basicswap/test_amm_config_api.py b/tests/basicswap/test_amm_config_api.py
+index bc7de47..a1cbb86 100644
+--- a/tests/basicswap/test_amm_config_api.py
++++ b/tests/basicswap/test_amm_config_api.py
+@@ -451,6 +451,7 @@ class AmmControlTest(unittest.TestCase):
+                 (b"start=1&formid=csrf-token.n1", True),
+             ):
+                 swap_client = mock.MagicMock()
++                swap_client.chain = "mainnet"
+                 swap_client.data_dir = data_dir
+                 swap_client.debug = False
+                 swap_client.settings = {"amm_autostart": True}
