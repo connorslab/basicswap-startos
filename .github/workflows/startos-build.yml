@@ -45,7 +45,7 @@ jobs:
         run: |
           run=(sudo podman run --rm --network none -e PYTHONPATH=/opt:/opt/runtime:/opt/basicswap)
           "${run[@]}" -v "$PWD/tests:/qa:ro" --entrypoint python "$BSX_PACKAGE_IMAGE_ID" -m unittest discover -s /qa
-          "${run[@]}" --entrypoint python "$BSX_PACKAGE_IMAGE_ID" -m unittest tests.basicswap.test_createoffers_state tests.basicswap.test_amm_config_api tests.basicswap.test_offer_tracking
+          "${run[@]}" --entrypoint python "$BSX_PACKAGE_IMAGE_ID" -m unittest tests.basicswap.test_createoffers_state tests.basicswap.test_amm_config_api tests.basicswap.test_offer_tracking tests.basicswap.test_xbt_electrum_balance
           "${run[@]}" --entrypoint cat "$BSX_PACKAGE_IMAGE_ID" /opt/basicswap/basicswap/static/js/modules/api-manager.js > "$RUNNER_TEMP/api-manager.js"
           BSX_CHART_API="$RUNNER_TEMP/api-manager.js" node --test tests/test_chart_requests.cjs
       - name: Pack and inspect the test build
@@ -59,7 +59,10 @@ jobs:
           start-cli s9pk inspect dist/basicswap_x86_64.s9pk manifest > dist/manifest.json
           jq -e --arg commit "$(git rev-parse HEAD)" '.id == "basicswap" and .gitHash == $commit' dist/manifest.json
           start-cli s9pk inspect dist/basicswap_x86_64.s9pk cat images/x86_64/basicswap.squashfs > "$RUNNER_TEMP/runtime.squashfs"
-          unsquashfs -cat "$RUNNER_TEMP/runtime.squashfs" opt/runtime/service.py | cmp runtime/service.py -
+          for path in opt/runtime/service.py opt/basicswap/basicswap/interface/xbt/xbt.py; do
+            sudo podman run --rm --network none --entrypoint cat "$BSX_PACKAGE_IMAGE_ID" "/$path" > "$RUNNER_TEMP/tested-file"
+            unsquashfs -cat "$RUNNER_TEMP/runtime.squashfs" "$path" | cmp "$RUNNER_TEMP/tested-file" -
+          done
           (cd dist && sha256sum basicswap_x86_64.s9pk manifest.json > SHA256SUMS)
       - name: Upload StartOS test build
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

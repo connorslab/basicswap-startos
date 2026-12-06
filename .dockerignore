@@ -1,8 +1,2 @@
 *
 !Dockerfile
-!runtime/
-!runtime/**
-!patches/
-!patches/**
-**/__pycache__/
-**/*.pyc

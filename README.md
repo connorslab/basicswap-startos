@@ -4,7 +4,7 @@ BasicSwap for x86-64 StartOS 0.4 supports XBT/BTC, XBT/XMR, XBT/LTC, XBT/ETH and
 
 ## What runs on the device
 
-- BasicSwap is pinned to [the v0.19.5 XBT release](https://github.com/connorslab/basicswap/commit/a70605ff2a70f66068ec2423d7f0cb98fcc5c7a8). The package carries the Nostr sender-address fix and a change that makes browser live updates use the same HTTPS service address.
+- BasicSwap uses the [Paperclip runtime engine](https://github.com/connorslab/basicswap/tree/paperclip/runtime) based on v0.19.5. The package carries the Nostr sender-address fix and a change that makes browser live updates use the same HTTPS service address.
 - BTC and XBT each support a local Electrum server, public Electrum servers or direct node RPC. XMR uses a local wallet RPC and a configurable restricted Monero node. Nostr is the only configured transport for offers and bids.
 - On the offers dashboard, select **Bitcoin Blake2b (XBT)** to chart its USD price. The 24-hour, six-month and one-year views use available observations for Bitcoin Blake2b. A longer range can show a shorter history when the source has fewer observations. [XBT.live market data](https://xbt.live/developers/)
 - The local Particl wallet supplies deterministic keys for BasicSwap. Its daemon starts at genesis with networking disabled. A Linux process filter also blocks outgoing socket connections from that daemon. The wallet and offer screens expose the six trading wallets. The package rejects requests to deposit or trade using its internal Particl wallet.
@@ -12,7 +12,7 @@ BasicSwap for x86-64 StartOS 0.4 supports XBT/BTC, XBT/XMR, XBT/LTC, XBT/ETH and
 
 ## Collaborating on the StartOS package
 
-Use [`startos-dev`](https://github.com/connorslab/basicswap-startos/tree/startos-dev) as the base for package changes. Fork the repository, create a topic branch from `startos-dev`, then open a pull request targeting `startos-dev`. The StartOS definitions live in `startos/`, service startup and wallet adapters in `runtime/`, and changes to the pinned BasicSwap source in `patches/`.
+Use [`startos-dev`](https://github.com/connorslab/basicswap-startos/tree/startos-dev) as the base for package changes. Fork the repository, create a topic branch from `startos-dev`, then open a pull request targeting `startos-dev`. The StartOS definitions live in `startos/`. The launcher, wallet adapters and patched engine come from the [shared runtime](https://github.com/connorslab/basicswap-docker).
 
 Every push to `startos-dev` and pull request targeting it builds the x86-64 package on GitHub. To try a change, open its [build run](https://github.com/connorslab/basicswap-startos/actions/workflows/startos-build.yml), download the commit-labelled artifact under **Artifacts**, and unzip it. On Linux, run `sha256sum -c SHA256SUMS` in that directory. The bundle contains the installable `basicswap_x86_64.s9pk` and its StartOS manifest. Pull request artifacts identify the tested merge commit. Sign in to GitHub to download Actions artifacts, which are retained for 30 days.
 
@@ -33,7 +33,7 @@ fi
 STARTOS_USE_PODMAN=1 start-cli --id-key-path .startos/build.key.pem s9pk pack --arch=x86_64 --no-assets -o basicswap_x86_64.s9pk
 ```
 
-The Dockerfile pins the upstream BasicSwap source and verifies coin release archive hashes. The SDK manifest defines the image and the persistent volume. To inspect a package before sideloading, run `start-cli s9pk inspect <artifact.s9pk> manifest`. Once signed, the same artifact should be used for testing and distribution.
+The Dockerfile consumes the shared linux/amd64 runtime directly. The base reference includes the immutable GHCR manifest digest. To test a specific build, pass `--build-arg RUNTIME_IMAGE=<reference>` to Podman, then set `BSX_PACKAGE_IMAGE_ID` to the tested local image ID (including `sha256:`) before both `npm run build` and packing. The SDK manifest defines the image and the persistent volume. To inspect a package before sideloading, run `start-cli s9pk inspect <artifact.s9pk> manifest`. Once signed, the same artifact should be used for testing and distribution.
 
 ## Validation
 
