@@ -2,8 +2,8 @@ FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2c
 ARG TARGETARCH=amd64
 RUN test "$TARGETARCH" = amd64 && apt-get update && apt-get install -y --no-install-recommends build-essential ca-certificates cmake curl git pkg-config && rm -rf /var/lib/apt/lists/*
 WORKDIR /tmp/build
-ADD https://codeload.github.com/connorslab/basicswap/tar.gz/69c2141cf9e7a543dfe108b68a865c437e94d5f0 /tmp/build/basicswap.tgz
-RUN echo 'aaf961d6b4b4bf24e9ef6ad8310aead229505bafa2c6b860ab7627b4b03a7716  basicswap.tgz' | sha256sum -c - && mkdir -p /opt/basicswap && tar -xf basicswap.tgz --strip-components=1 -C /opt/basicswap
+ADD https://codeload.github.com/connorslab/basicswap/tar.gz/9e58cbce5384012ec06fe695cd3873a7f00b4956 /tmp/build/basicswap.tgz
+RUN echo '801d44a32468d29ba554fc4a4d84415b640cddcc455bd8e91572125aaeb7e058  basicswap.tgz' | sha256sum -c - && mkdir -p /opt/basicswap && tar -xf basicswap.tgz --strip-components=1 -C /opt/basicswap
 COPY runtime/gateway-requirements.txt /tmp/build/
 RUN python -m venv /opt/venv && CMAKE_BUILD_PARALLEL_LEVEL=2 /opt/venv/bin/pip install --no-cache-dir --require-hashes -r /opt/basicswap/requirements.txt -r /tmp/build/gateway-requirements.txt
 ARG PART_URL=https://github.com/particl/particl-core/releases/download/v27.2.6.0/particl-27.2.6.0_nousb-x86_64-linux-gnu.tar.gz
