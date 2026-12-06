@@ -101,13 +101,19 @@ const wireId = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const persistedWireId = VersionInfo.of({
   version: '0.1.0:14',
   releaseNotes: { en_US: 'Update the persisted XBT connection setting alongside the wallet database. Upgrades from revision 13 resume automatically.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:15',
+  releaseNotes: { en_US: 'Lower the BTC offer minimum to 25,000 sats. Refresh open and sent offers after a Nostr relay accepts a revocation. Both peers need the lower minimum for smaller offers.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId],
 })
