@@ -113,13 +113,19 @@ const nostrRevokes = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const orderbookControls = VersionInfo.of({
   version: '0.1.0:16',
   releaseNotes: { en_US: 'Fix the sort arrows and filter removal symbol on the public and personal order books. Each click advances the sort once.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:17',
+  releaseNotes: { en_US: 'The AMM offer editor uses the selling coin minimum. BTC offers can start at 25,000 sats.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls],
 })

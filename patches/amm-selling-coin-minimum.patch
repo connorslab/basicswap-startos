@@ -1,0 +1,454 @@
+diff --git a/basicswap/static/js/modules/amm-template-validation.js b/basicswap/static/js/modules/amm-template-validation.js
+index ea8a6bf..c5d3d72 100644
+--- a/basicswap/static/js/modules/amm-template-validation.js
++++ b/basicswap/static/js/modules/amm-template-validation.js
+@@ -1,7 +1,27 @@
+ (function() {
+     const VALID_OFFER_MODES = ['legacy', 'one_time', 'fixed_total', 'standing'];
+     const MIN_OFFER_VALID_SECONDS = 600;
+-    const MIN_AMOUNT_STEP = 0.001;
++    function minimumFor(coin) {
++        const value = window.ammTablesConfig.offerMinimums[String(coin).toLowerCase()];
++        return value ? value.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') : '';
++    }
++
++    function offerSizeError(offer) {
++        const minimum = minimumFor(offer.coin_from);
++        if (!minimum) return 'Select a selling coin with a known minimum.';
++        const amount = Number(offer.amount);
++        if (!Number.isFinite(amount) || amount < Number(minimum)) {
++            return 'Offer amount must be at least ' + minimum + ' ' + offer.coin_from + '.';
++        }
++        if (offer.amount_step !== undefined) {
++            const step = Number(offer.amount_step);
++            if (!Number.isFinite(step) || step < Number(minimum)) {
++                return 'Offer size increment must be at least ' + minimum + ' ' + offer.coin_from + '.';
++            }
++            if (step > amount) return 'Offer size increment cannot exceed the offer amount.';
++        }
++        return '';
++    }
+ 
+     function isPositiveNumber(value) {
+         const n = parseFloat(value);
+@@ -21,22 +41,9 @@
+             errors.push('Coin From and Coin To must be different.');
+         }
+ 
+-        if (!isPositiveNumber(offer.amount)) {
+-            errors.push('Amount must be greater than zero.');
+-        }
+-
+-        const amount = parseFloat(offer.amount);
+-
+-        if (offer.amount_step !== undefined && offer.amount_step !== null && offer.amount_step !== '') {
+-            const step = parseFloat(offer.amount_step);
+-            if (isNaN(step)) {
+-                errors.push('Offer Size Increment must be a valid number.');
+-            } else if (step < MIN_AMOUNT_STEP) {
+-                errors.push('Offer Size Increment must be at least ' + MIN_AMOUNT_STEP + '.');
+-            } else if (!isNaN(amount) && step > amount) {
+-                errors.push('Offer Size Increment cannot be greater than the offer amount.');
+-            }
+-        }
++        const amount = Number(offer.amount);
++        const sizeError = offerSizeError(offer);
++        if (sizeError) errors.push(sizeError);
+ 
+         if (offer.offer_valid_seconds !== undefined && offer.offer_valid_seconds !== null && offer.offer_valid_seconds !== '') {
+             const seconds = parseInt(offer.offer_valid_seconds);
+@@ -90,7 +97,8 @@
+     window.AmmTemplateValidation = {
+         VALID_OFFER_MODES: VALID_OFFER_MODES,
+         MIN_OFFER_VALID_SECONDS: MIN_OFFER_VALID_SECONDS,
+-        MIN_AMOUNT_STEP: MIN_AMOUNT_STEP,
++        minimumFor: minimumFor,
++        offerSizeError: offerSizeError,
+         validateOffer: validateOffer,
+         validateBid: validateBid
+     };
+diff --git a/basicswap/static/js/pages/amm-page.js b/basicswap/static/js/pages/amm-page.js
+index de72347..b3f8f77 100644
+--- a/basicswap/static/js/pages/amm-page.js
++++ b/basicswap/static/js/pages/amm-page.js
+@@ -272,16 +272,8 @@
+           return { success: false, error: `Offer "${offer.name}" is missing required Amount Step (privacy feature).` };
+         }
+ 
+-        const amountStep = parseFloat(offer.amount_step);
+-        const amount = parseFloat(offer.amount);
+-
+-        if (amountStep <= 0 || amountStep < 0.001) {
+-          return { success: false, error: `Offer "${offer.name}" has invalid Amount Step. Must be >= 0.001.` };
+-        }
+-
+-        if (amountStep > amount) {
+-          return { success: false, error: `Offer "${offer.name}" Amount Step (${amountStep}) cannot be greater than offer amount (${amount}).` };
+-        }
++        const sizeError = window.AmmTemplateValidation.offerSizeError(offer);
++        if (sizeError) return { success: false, error: `Offer "${offer.name}": ${sizeError}` };
+       }
+ 
+       return { success: true };
+diff --git a/basicswap/static/js/pages/amm-tables.js b/basicswap/static/js/pages/amm-tables.js
+index 331a08e..08cf82f 100644
+--- a/basicswap/static/js/pages/amm-tables.js
++++ b/basicswap/static/js/pages/amm-tables.js
+@@ -1520,6 +1520,26 @@ const AmmTablesManager = (function() {
+         label('rate').firstChild.nodeValue = isOffer ? 'Minimum received per coin sold ' : 'Maximum paid per coin bought ';
+     }
+ 
++    function setOfferMinimums(prefix, saved = {}) {
++        const select = document.getElementById(prefix + '-amm-coin-from');
++        const step = document.getElementById(prefix + '-offer-amount-step');
++        const minSwap = document.getElementById(prefix + '-offer-min-swap-amount');
++        const hint = document.getElementById(prefix + '-offer-minimum-hint');
++        function update() {
++            const minimum = window.AmmTemplateValidation.minimumFor(select.value);
++            for (const input of [step, minSwap]) {
++                if (!input.value || input.value === input.placeholder) input.value = minimum;
++                input.placeholder = minimum;
++            }
++            hint.textContent = minimum ? 'Minimum for ' + select.value + ': ' + minimum + '.' : '';
++        }
++        step.value = saved.amount_step ?? '';
++        minSwap.value = saved.min_swap_amount ?? '';
++        step.placeholder = minSwap.placeholder = '';
++        select.onchange = update;
++        update();
++    }
++
+     function openAddModal(type) {
+         debugLog(`Opening add modal for ${type}`);
+ 
+@@ -1616,8 +1636,7 @@ const AmmTablesManager = (function() {
+             document.getElementById('add-offer-min-coin-from-amt').value = '';
+             document.getElementById('add-offer-valid-seconds').value = '3600';
+             document.getElementById('add-offer-address').value = 'auto';
+-            document.getElementById('add-offer-min-swap-amount').value = '0.001';
+-            document.getElementById('add-offer-amount-step').value = '0.001';
++            setOfferMinimums('add');
+             document.getElementById('add-offer-lock-hours').value = '24';
+ 
+             const offerModeSelect = document.getElementById('add-offer-mode');
+@@ -1813,52 +1832,7 @@ const AmmTablesManager = (function() {
+                     newItem.min_swap_amount = parseFloat(minSwapAmount);
+                 }
+ 
+-                const amountStep = parseFloat(document.getElementById('add-offer-amount-step').value);
+-                const offerAmount = parseFloat(document.getElementById('add-amm-amount').value);
+-
+-                if (!amountStep) {
+-                    if (window.showErrorModal) {
+-                        window.showErrorModal('Validation Error', 'Offer Size Increment is required. This privacy feature prevents revealing your exact wallet balance.');
+-                    } else {
+-                        alert('Offer Size Increment is required. This privacy feature prevents revealing your exact wallet balance.');
+-                    }
+-                    return;
+-                }
+-
+-                if (/^[0-9]*\.?[0-9]*$/.test(amountStep)) {
+-                    if (amountStep <= 0) {
+-                        if (window.showErrorModal) {
+-                            window.showErrorModal('Validation Error', 'Offer Size Increment must be greater than zero.');
+-                        } else {
+-                            alert('Offer Size Increment must be greater than zero.');
+-                        }
+-                        return;
+-                    }
+-                    if (amountStep < 0.001) {
+-                        if (window.showErrorModal) {
+-                            window.showErrorModal('Validation Error', 'Offer Size Increment must be at least 0.001.');
+-                        } else {
+-                            alert('Offer Size Increment must be at least 0.001.');
+-                        }
+-                        return;
+-                    }
+-                    if (amountStep > offerAmount) {
+-                        if (window.showErrorModal) {
+-                            window.showErrorModal('Validation Error', `Offer Size Increment (${amountStep}) cannot be greater than the offer amount (${offerAmount}).`);
+-                        } else {
+-                            alert(`Offer Size Increment (${amountStep}) cannot be greater than the offer amount (${offerAmount}).`);
+-                        }
+-                        return;
+-                    }
+-                    newItem.amount_step = amountStep;
+-                } else {
+-                    if (window.showErrorModal) {
+-                        window.showErrorModal('Validation Error', 'Invalid Offer Size Increment value. Please enter a valid decimal number.');
+-                    } else {
+-                        alert('Invalid Offer Size Increment value. Please enter a valid decimal number.');
+-                    }
+-                    return;
+-                }
++                newItem.amount_step = Number(document.getElementById('add-offer-amount-step').value);
+ 
+                 const attemptBidsFirst = document.getElementById('add-offer-attempt-bids-first');
+                 if (attemptBidsFirst && attemptBidsFirst.checked) {
+@@ -2104,8 +2078,7 @@ const AmmTablesManager = (function() {
+                 editSwapTypeEl.disabled = false;
+                 editSwapTypeEl.value = item.swap_type || 'adaptor_sig';
+                 editSwapTypeEl.dispatchEvent(new Event('change'));
+-                document.getElementById('edit-offer-min-swap-amount').value = item.min_swap_amount || '0.001';
+-                document.getElementById('edit-offer-amount-step').value = item.amount_step || '0.001';
++                setOfferMinimums('edit', item);
+                 document.getElementById('edit-offer-lock-hours').value = item.lock_hours || '24';
+                 const editAutomationStrategyElement = document.getElementById('edit-offer-automation-strategy');
+                 if (editAutomationStrategyElement) {
+@@ -2330,52 +2303,7 @@ const AmmTablesManager = (function() {
+                     updatedItem.min_swap_amount = parseFloat(minSwapAmount);
+                 }
+ 
+-                const amountStep = parseFloat(document.getElementById('edit-offer-amount-step').value);
+-                const offerAmount = parseFloat(document.getElementById('edit-amm-amount').value);
+-
+-                if (!amountStep) {
+-                    if (window.showErrorModal) {
+-                        window.showErrorModal('Validation Error', 'Offer Size Increment is required. This privacy feature prevents revealing your exact wallet balance.');
+-                    } else {
+-                        alert('Offer Size Increment is required. This privacy feature prevents revealing your exact wallet balance.');
+-                    }
+-                    return;
+-                }
+-
+-                if (/^[0-9]*\.?[0-9]*$/.test(amountStep)) {
+-                    if (amountStep <= 0) {
+-                        if (window.showErrorModal) {
+-                            window.showErrorModal('Validation Error', 'Offer Size Increment must be greater than zero.');
+-                        } else {
+-                            alert('Offer Size Increment must be greater than zero.');
+-                        }
+-                        return;
+-                    }
+-                    if (amountStep < 0.001) {
+-                        if (window.showErrorModal) {
+-                            window.showErrorModal('Validation Error', 'Offer Size Increment must be at least 0.001.');
+-                        } else {
+-                            alert('Offer Size Increment must be at least 0.001.');
+-                        }
+-                        return;
+-                    }
+-                    if (amountStep > offerAmount) {
+-                        if (window.showErrorModal) {
+-                            window.showErrorModal('Validation Error', `Offer Size Increment (${amountStep}) cannot be greater than the offer amount (${offerAmount}).`);
+-                        } else {
+-                            alert(`Offer Size Increment (${amountStep}) cannot be greater than the offer amount (${offerAmount}).`);
+-                        }
+-                        return;
+-                    }
+-                    updatedItem.amount_step = amountStep;
+-                } else {
+-                    if (window.showErrorModal) {
+-                        window.showErrorModal('Validation Error', 'Invalid Offer Size Increment value. Please enter a valid decimal number.');
+-                    } else {
+-                        alert('Invalid Offer Size Increment value. Please enter a valid decimal number.');
+-                    }
+-                    return;
+-                }
++                updatedItem.amount_step = Number(document.getElementById('edit-offer-amount-step').value);
+ 
+                 const attemptBidsFirst = document.getElementById('edit-offer-attempt-bids-first');
+                 if (attemptBidsFirst && attemptBidsFirst.checked) {
+diff --git a/basicswap/templates/amm.html b/basicswap/templates/amm.html
+index 88ea824..f859f35 100644
+--- a/basicswap/templates/amm.html
++++ b/basicswap/templates/amm.html
+@@ -4,6 +4,7 @@
+ 
+ <script>
+   window.ammTablesConfig = {
++    offerMinimums: {{ offer_minimums|tojson }},
+     stateData: {{ state_data|tojson|safe }},
+     configData: {{ config_data|tojson|safe }},
+     configContent: {{ config_content|tojson|safe }}
+@@ -508,7 +509,7 @@
+                       <li class="break-words"><span class="font-semibold">offer_valid_seconds:</span> How long generated offers will be valid for (minimum 600 seconds)</li>
+                       <li class="break-words"><span class="font-semibold">swap_type:</span> Type of swap, defaults to "adaptor_sig"</li>
+                       <li class="break-words"><span class="font-semibold">min_swap_amount:</span> Minimum purchase quantity when offer amount is variable</li>
+-                      <li class="break-words"><span class="font-semibold">amount_step:</span> <strong>Mandatory privacy feature</strong> that sets the offer size increment. Prevents revealing exact wallet balance by creating stepped offers. Must be >= 0.001 and <= your offer amount. Default: 0.001</li>
++                      <li class="break-words"><span class="font-semibold">amount_step:</span> <strong>Mandatory privacy feature</strong> that sets the offer size increment. Prevents revealing exact wallet balance by creating stepped offers. Defaults to the selling coin's minimum and cannot exceed the offer amount.</li>
+                       <li class="break-words"><span class="font-semibold">offer_mode:</span> Offer lifecycle/tracking mode: <strong>"standing"</strong> (default), <strong>"one_time"</strong>, or <strong>"fixed_total"</strong> (plus <strong>"legacy"</strong>, config file only). See detailed explanation below.</li>
+                       <li class="break-words"><span class="font-semibold">total_to_sell:</span> Only used when <span class="font-semibold">offer_mode</span> is "fixed_total". Cumulative amount to sell across repeated offers before this template stops (must be >= amount)</li>
+                     </ul>
+@@ -599,7 +600,7 @@
+                       <li><span class="font-semibold">enabled:</span> Set to true to enable this bid</li>
+                       <li><span class="font-semibold">coin_from:</span> Coin you receive</li>
+                       <li><span class="font-semibold">coin_to:</span> Coin you send</li>
+-                      <li><span class="font-semibold">amount:</span> Amount to bid (minimum: 0.001)</li>
++                      <li><span class="font-semibold">amount:</span> Amount to bid in the offered coin</li>
+                       <li><span class="font-semibold">max_rate:</span> Maximum rate for bids</li>
+                       <li><span class="font-semibold">min_coin_to_balance:</span> Won't send bids if wallet amount would drop below this</li>
+                     </ul>
+@@ -992,14 +993,14 @@
+                   <div class="grid grid-cols-2 gap-4">
+                     <div>
+                       <label for="add-offer-min-swap-amount" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Minimum swap amount</label>
+-                      <input type="text" id="add-offer-min-swap-amount" pattern="[0-9]*\.?[0-9]*" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500" value="0.001" placeholder="0.001">
++                      <input type="text" id="add-offer-min-swap-amount" pattern="[0-9]*\.?[0-9]*" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500">
+                     </div>
+ 
+                     <div>
+                       <label for="add-offer-amount-step" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Offer size increment <span class="text-red-500">*</span></label>
+                       <input type="text" id="add-offer-amount-step" pattern="[0-9]*\.?[0-9]*" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500" placeholder="e.g., 5.0" required>
+                       <small class="text-xs text-gray-500 dark:text-gray-400">
+-                        When less of the selling coin is available, BasicSwap can round the offer down in steps of this size. Use an increment between the coin minimum and your offer amount.
++                        When less of the selling coin is available, BasicSwap can round the offer down in steps of this size. <span id="add-offer-minimum-hint"></span> The increment must fit within your offer amount.
+                       </small>
+                     </div>
+                   </div>
+@@ -1319,14 +1320,14 @@
+                   <div class="grid grid-cols-2 gap-4">
+                     <div>
+                       <label for="edit-offer-min-swap-amount" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Minimum Swap Amount</label>
+-                      <input type="text" id="edit-offer-min-swap-amount" pattern="[0-9]*\.?[0-9]*" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500" placeholder="0.001">
++                      <input type="text" id="edit-offer-min-swap-amount" pattern="[0-9]*\.?[0-9]*" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500">
+                     </div>
+ 
+                     <div>
+                       <label for="edit-offer-amount-step" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Offer size increment <span class="text-red-500">*</span></label>
+                       <input type="text" id="edit-offer-amount-step" pattern="[0-9]*\.?[0-9]*" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500" placeholder="e.g., 5.0" required>
+                       <small class="text-xs text-gray-500 dark:text-gray-400">
+-                        When less of the selling coin is available, BasicSwap can round the offer down in steps of this size. Use an increment between the coin minimum and your offer amount.
++                        When less of the selling coin is available, BasicSwap can round the offer down in steps of this size. <span id="edit-offer-minimum-hint"></span> The increment must fit within your offer amount.
+                       </small>
+                     </div>
+                   </div>
+@@ -1529,9 +1530,9 @@
+   </div>
+ </div>
+ 
+-<script src="/static/js/modules/amm-template-validation.js"></script>
+-<script src="/static/js/pages/amm-tables.js"></script>
++<script src="/static/js/modules/amm-template-validation.js?v=coin-minimum"></script>
++<script src="/static/js/pages/amm-tables.js?v=coin-minimum"></script>
+ <script src="/static/js/pages/amm-config-tabs.js"></script>
+-<script src="/static/js/pages/amm-page.js"></script>
++<script src="/static/js/pages/amm-page.js?v=coin-minimum"></script>
+ 
+ {% include 'footer.html' %}
+diff --git a/basicswap/ui/page_amm.py b/basicswap/ui/page_amm.py
+index 839bbdd..72760ee 100644
+--- a/basicswap/ui/page_amm.py
++++ b/basicswap/ui/page_amm.py
+@@ -15,9 +15,12 @@ import traceback
+ import sys
+ from functools import wraps
+ from pathlib import Path
++from decimal import Decimal, InvalidOperation
+ from urllib import parse
+ from basicswap import AMM_VERSION, amm_safety as safety
+-from .util import listAvailableCoinsWithBalances
++from basicswap.chainparams import Coins, chainparams
++from basicswap.util import format_amount
++from .util import getCoinName, listAvailableCoinsWithBalances
+ 
+ AMM_SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "createoffers.py"
+ amm_lifecycle_lock = threading.RLock()
+@@ -909,7 +912,7 @@ def page_amm(self, _, post_string):
+                 try:
+                     parsed_config = json.loads(config_content)
+ 
+-                    validation_errors = validate_amm_config(parsed_config)
++                    validation_errors = validate_amm_config(parsed_config, swap_client.chain)
+                     if validation_errors:
+                         for validation_error in validation_errors:
+                             err_messages.append(validation_error)
+@@ -1015,6 +1018,9 @@ def page_amm(self, _, post_string):
+                     if "offers" not in current_config:
+                         current_config["offers"] = []
+ 
++                    errors = validate_amm_config({"offers": [new_offer]}, swap_client.chain)
++                    if errors:
++                        raise ValueError("; ".join(errors))
+                     current_config["offers"].append(new_offer)
+ 
+                     safety.save_config(config_path, current_config)
+@@ -1264,6 +1270,7 @@ def page_amm(self, _, post_string):
+             "amm_autostart": swap_client.settings.get("amm_autostart", False),
+             "debug_ui_mode": swap_client.debug_ui,
+             "coins": coins,
++            "offer_minimums": offer_coin_minimums(swap_client.chain),
+         },
+     )
+ 
+@@ -1348,10 +1355,20 @@ def amm_debug_api(swap_client, post_string, params=None):
+ 
+ VALID_OFFER_MODES = ("legacy", "one_time", "fixed_total", "standing")
+ MIN_OFFER_VALID_SECONDS = 600
+-MIN_AMOUNT_STEP = 0.001
+ 
+ 
+-def validate_amm_config(config_data):
++def offer_coin_minimums(chain):
++    minimums = {}
++    for coin, params in chainparams.items():
++        value = format_amount(params[chain]["min_amount"], params["decimal_places"])
++        for alias in (params["name"], params["ticker"], getCoinName(coin)):
++            minimums[alias.lower()] = value
++    for variant, base in ((Coins.PART_ANON, Coins.PART), (Coins.PART_BLIND, Coins.PART), (Coins.LTC_MWEB, Coins.LTC)):
++        minimums[getCoinName(variant).lower()] = minimums[getCoinName(base).lower()]
++    return minimums
++
++
++def validate_amm_config(config_data, chain="mainnet"):
+     errors = []
+ 
+     if not isinstance(config_data, dict):
+@@ -1362,6 +1379,7 @@ def validate_amm_config(config_data):
+         errors.append("'offers' must be a list")
+         offers = []
+ 
++    minimums = offer_coin_minimums(chain)
+     for idx, offer in enumerate(offers):
+         if not isinstance(offer, dict):
+             errors.append(f"Offer #{idx + 1} must be an object")
+@@ -1380,24 +1398,31 @@ def validate_amm_config(config_data):
+         elif coin_from == coin_to:
+             errors.append(f"{label}: coin_from and coin_to must be different")
+ 
++        minimum = minimums.get(str(coin_from).lower())
++        if coin_from and minimum is None:
++            errors.append(f"{label}: unknown selling coin {coin_from}")
+         try:
+-            amount = float(offer.get("amount", 0))
++            amount = Decimal(str(offer.get("amount", 0)))
++            if not amount.is_finite():
++                raise ValueError
+             if amount <= 0:
+                 errors.append(f"{label}: amount must be greater than zero")
+-        except (TypeError, ValueError):
++            elif minimum and amount < Decimal(minimum):
++                errors.append(f"{label}: amount must be at least {minimum} {coin_from}")
++        except (InvalidOperation, ValueError):
+             errors.append(f"{label}: amount must be a number")
+             amount = 0
+ 
+         if "amount_step" in offer:
+             try:
+-                amount_step = float(offer["amount_step"])
+-                if amount_step < MIN_AMOUNT_STEP:
+-                    errors.append(
+-                        f"{label}: amount_step must be at least {MIN_AMOUNT_STEP}"
+-                    )
+-                elif amount > 0 and amount_step > amount:
++                step = Decimal(str(offer["amount_step"]))
++                if not step.is_finite():
++                    raise ValueError
++                if minimum and step < Decimal(minimum):
++                    errors.append(f"{label}: amount_step must be at least {minimum} {coin_from}")
++                elif amount > 0 and step > amount:
+                     errors.append(f"{label}: amount_step cannot exceed amount")
+-            except (TypeError, ValueError):
++            except (InvalidOperation, ValueError):
+                 errors.append(f"{label}: amount_step must be a number")
+ 
+         if "offer_valid_seconds" in offer:
+@@ -1736,7 +1761,7 @@ def amm_config_api(swap_client, post_string, params=None):
+         except json.JSONDecodeError as e:
+             return {"success": False, "error": f"Invalid JSON: {str(e)}"}
+ 
+-        validation_errors = validate_amm_config(config_data)
++        validation_errors = validate_amm_config(config_data, swap_client.chain)
+         if validation_errors:
+             return {
+                 "success": False,
