@@ -5,8 +5,8 @@ This testing beta runs BasicSwap on x86_64 StartOS 0.4. The available XBT pairs 
 ## Open the service
 
 1. Install **BasicSwap** from the testing registry or sideload the signed package, then start the service.
-2. In **Actions**, show the website password. Select **Open UI** and sign in. Your browser keeps its session as you navigate.
-3. In **Actions**, show the wallet password and store it privately. Use **Unlock wallets** after a service restart. Unlock the wallets before using **Rotate website password** so BasicSwap can update its sign-in settings. Wallet encryption and website sign-in use different passwords.
+2. In **Actions**, choose **Show website password**. Open the service UI and sign in with that password. Signing in unlocks the trading wallets for all authenticated users, including after a restart. An enabled AMM can resume trading.
+3. If the unlock screen appears, enter the website password again or use your wallet encryption password. **Actions → Show wallet password** retrieves the original encryption password for recovery. Unlock the wallets before rotating the website password.
 4. In **Wallets**, check that Bitcoin Blake2b (XBT), Bitcoin (BTC), Monero (XMR), Litecoin (LTC), Ethereum (ETH) and USDC (Arc) report the expected network and sync status before depositing funds. StartOS can show the interface while the wallets are still connecting.
 5. To create an offer, choose the market and enter its amounts. **Public Network** is the recipient for a public order. **New Address** creates a local messaging identity for the sender. Review the terms, including auto-accept, before publishing.
 

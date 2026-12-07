@@ -145,7 +145,7 @@ const miningRewardMaturity = VersionInfo.of({
 
 const current = VersionInfo.of({
   version: '0.1.0:22',
-  releaseNotes: { en_US: 'Choose any installed Electrs or Fulcrum index for either wallet. BasicSwap checks that each local index serves the selected chain.' },
+  releaseNotes: { en_US: 'Choose any installed Electrs or Fulcrum index for either wallet. BasicSwap checks that each local index serves the selected chain. Signing in with the website password also unlocks the trading wallets.' },
   migrations: {},
 })
 

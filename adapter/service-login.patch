@@ -1,0 +1,58 @@
+--- a/http_server.py
++++ b/http_server.py
+@@ -730,6 +730,17 @@
+                 and verify_rfc2440_password(client_auth_hash, password)
+             ):
+                 session_id, cookie_header = self._create_session()
++                if not is_json_request and form_data.get("unlock_wallets") == ["1"]:
++                    from .ui.startos_login import unlock_after_login
++                    try:
++                        unlock_after_login(swap_client)
++                    except Exception:
++                        swap_client.log.warning("StartOS wallet unlock requires manual attention.")
++                        self.send_response(302)
++                        self.send_header("Location", "/unlock")
++                        self.send_header(cookie_header[0], cookie_header[1])
++                        self.end_headers()
++                        return b""
+ 
+                 if is_json_request:
+                     response_data = {"success": True, "session_id": session_id}
+--- a/templates/login.html
++++ b/templates/login.html
+@@ -3,9 +3,11 @@
+ {% block title_suffix %} - Login{% endblock %}
+ 
+ {% block heading %}Login Required{% endblock %}
+-{% block subtext %}Please enter the password to access BasicSwap.{% endblock %}
++{% block subtext %}Enter the BasicSwap website password to sign in and unlock the trading wallets for all users.{% endblock %}
+ 
+ {% block form_attrs %} action="/login"{% endblock %}
++
++{% block form_hidden_fields %}<input type="hidden" name="unlock_wallets" value="1">{% endblock %}
+ 
+ {% block submit_button %}
+ <button
+--- a/templates/unlock.html
++++ b/templates/unlock.html
+@@ -1,7 +1,7 @@
+ {% extends "auth_base.html" %}
+ 
+ {% block heading %}Unlock BasicSwap{% endblock %}
+-{% block subtext %}Enter your password to access your wallets{% endblock %}
++{% block subtext %}Enter the BasicSwap website password or the wallet encryption password to unlock the wallets.{% endblock %}
+ 
+ {% block submit_button %}
+ <button
+--- a/ui/page_encryption.py
++++ b/ui/page_encryption.py
+@@ -78,7 +78,8 @@
+         try:
+             if password == "":
+                 raise ValueError("Password must be entered.")
+-            swap_client.unlockWallets(password)
++            from .startos_login import manual_unlock_password
++            swap_client.unlockWallets(manual_unlock_password(swap_client, password))
+             self.send_response(302)
+             self.send_header("Location", "/")
+             self.end_headers()
