@@ -149,13 +149,19 @@ const walletLogin = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const oracleSources = VersionInfo.of({
   version: '0.1.0:23',
   releaseNotes: { en_US: 'Choose XBT oracle markets in Settings. Wallet values and AMM oracle rates use the first enabled source with a fresh quote.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:24',
+  releaseNotes: { en_US: 'The AMM checks all pages of matching offers and explains which price input is missing when both sources are required.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources],
 })
