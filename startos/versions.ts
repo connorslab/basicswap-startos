@@ -155,13 +155,19 @@ const oracleSources = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const ammMarketInputs = VersionInfo.of({
   version: '0.1.0:24',
   releaseNotes: { en_US: 'The AMM checks all pages of matching offers and explains which price input is missing when both sources are required.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:25',
+  releaseNotes: { en_US: 'Show the daily XBT price change using the USD chart history.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs],
 })
