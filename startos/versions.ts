@@ -125,13 +125,19 @@ const sellingCoinMinimum = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const upstreamSwapFixes = VersionInfo.of({
   version: '0.1.0:18',
   releaseNotes: { en_US: 'Fix Smart Buy redeem-fee estimates for EVM pairs, count known counterparties in both swap roles for auto-accept, and apply the configured minimum lock time in the offer form.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:20',
+  releaseNotes: { en_US: 'Allow the AMM to post alongside manual offers for the same pair when enough funds remain.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes],
 })
