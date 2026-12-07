@@ -161,13 +161,19 @@ const ammMarketInputs = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const dailyChange = VersionInfo.of({
   version: '0.1.0:25',
   releaseNotes: { en_US: 'Show the daily XBT price change using the USD chart history.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:26',
+  releaseNotes: { en_US: 'Fix AMM offers stopping when a matching order-book price is available.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange],
 })
