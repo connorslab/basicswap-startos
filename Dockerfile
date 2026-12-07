@@ -1,2 +1,2 @@
-ARG RUNTIME_IMAGE=ghcr.io/connorslab/basicswap-runtime:0.19.5-paperclip.3@sha256:8e53c2d68b69e2525a8d834b140388de2d8b1d59dd522f4e9bc11fabbd9c624c
+ARG RUNTIME_IMAGE=ghcr.io/connorslab/basicswap-runtime:0.19.5-paperclip.4@sha256:7b9fe9c0288285a1e8279722cd694eee642a7043cb65f90eeb1e5dcdacb2d7bc
 FROM ${RUNTIME_IMAGE}

@@ -131,13 +131,19 @@ const upstreamSwapFixes = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const ammOffers = VersionInfo.of({
   version: '0.1.0:20',
   releaseNotes: { en_US: 'Allow the AMM to post alongside manual offers for the same pair when enough funds remain.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:21',
+  releaseNotes: { en_US: 'The XBT light wallet tracks immature mining rewards and excludes them from swap funding until Knots allows them to be spent.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers],
 })
