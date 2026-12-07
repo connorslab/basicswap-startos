@@ -127,7 +127,18 @@ class AMMTradingTest(unittest.TestCase):
         self.assertEqual(self.actions, [])
 
     def test_same_pair_does_not_establish_ownership(self):
-        self.sent = [self.own]
+        self.sent = [dict(self.own, amount_from="9.5")]
+        state = {}
+        worker.process_offers(self.args, self.config, state)
+        self.assertEqual([action for action, _ in self.actions], ["offers/new"])
+        posted = Decimal(str(self.actions[0][1]["amt_from"]))
+        self.assertGreater(posted, 0)
+        self.assertLess(posted, Decimal("0.5"))
+        self.assertEqual([r["offer_id"] for r in state["offers"]["sell"]], ["33" * 28])
+        self.assertFalse(any(call.startswith("revokeoffer") for call in self.calls))
+
+    def test_untracked_same_pair_reserves_all_available_funds(self):
+        self.sent = [dict(self.own, amount_from="10")]
         worker.process_offers(self.args, self.config, {})
         self.assertFalse(self.actions)
         self.assertFalse(any(call.startswith("revokeoffer") for call in self.calls))
