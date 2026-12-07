@@ -143,13 +143,19 @@ const miningRewardMaturity = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const walletLogin = VersionInfo.of({
   version: '0.1.0:22',
   releaseNotes: { en_US: 'Choose any installed Electrs or Fulcrum index for either wallet. BasicSwap checks that each local index serves the selected chain. Signing in with the website password also unlocks the trading wallets.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:23',
+  releaseNotes: { en_US: 'Choose XBT oracle markets in Settings. Wallet values and AMM oracle rates use the first enabled source with a fresh quote.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin],
 })
