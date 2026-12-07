@@ -137,13 +137,19 @@ const ammOffers = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const miningRewardMaturity = VersionInfo.of({
   version: '0.1.0:21',
   releaseNotes: { en_US: 'The XBT light wallet tracks immature mining rewards and excludes them from swap funding until Knots allows them to be spent.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:22',
+  releaseNotes: { en_US: 'Choose any installed Electrs or Fulcrum index for either wallet. BasicSwap checks that each local index serves the selected chain.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity],
 })
