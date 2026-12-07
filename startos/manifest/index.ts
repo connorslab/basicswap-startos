@@ -37,7 +37,7 @@ export const manifest = setupManifest({
     'fulcrum-pruned': { optional: true, description: 'Local Fulcrum index with pruned-node support.', metadata: { title: 'Fulcrum Pruned', icon: 'https://raw.githubusercontent.com/paulscode/fulcrum-pruned/HEAD/dep-icon.png' } },
     bitcoind: { optional: true, description: 'Local Bitcoin wallet RPC.', metadata: { title: 'Bitcoin', icon: 'https://raw.githubusercontent.com/Start9Labs/bitcoin-core-startos/HEAD/dep-icon.svg' } },
     'knots-blake2b': { optional: true, description: 'Local Bitcoin Blake2b wallet RPC.', metadata: { title: 'Bitcoin Knots (BLAKE2b)', icon: 'https://raw.githubusercontent.com/paulscode/knots-blake2b-startos/HEAD/icon.png' } },
-    electrs: { optional: true, description: 'Alternative local SHA-256 index.', metadata: { title: 'Electrs', icon: 'https://raw.githubusercontent.com/Start9Labs/electrs-startos/HEAD/icon.svg' } },
-    'electrs-pruned': { optional: true, description: 'Local XBT Electrum index configured for Bitcoin Blake2b.', metadata: { title: 'Electrs Pruned', icon: 'https://raw.githubusercontent.com/paulscode/electrs-pruned-startos/HEAD/dep-icon.png' } },
+    electrs: { optional: true, description: 'Alternative local Electrum index. Configure it for either chain.', metadata: { title: 'Electrs', icon: 'https://raw.githubusercontent.com/Start9Labs/electrs-startos/HEAD/icon.svg' } },
+    'electrs-pruned': { optional: true, description: 'Local Electrs index with pruned-node support. Configure it for either chain.', metadata: { title: 'Electrs Pruned', icon: 'https://raw.githubusercontent.com/paulscode/electrs-pruned-startos/HEAD/dep-icon.png' } },
   },
 })

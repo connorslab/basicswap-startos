@@ -1,14 +1,22 @@
 import { FileHelper, z } from '@start9labs/start-sdk'
 import { data, sdk } from './sdk'
 
-const btc = z.enum(['fulcrum', 'fulcrum-pruned', 'electrs', 'public', 'rpc'])
-const xbt = z.enum(['fulcrum', 'fulcrum-pruned', 'electrs-pruned', 'public', 'rpc'])
+// Every local indexer can be built for either chain, so each wallet may point at any of them.
+// The chain a local indexer actually serves is chosen in that indexer's own settings, and
+// verify_index checks it at startup, so the two wallets are not restricted to a fixed pairing.
+const btc = z.enum(['fulcrum', 'fulcrum-pruned', 'electrs', 'electrs-pruned', 'public', 'rpc'])
+const xbt = z.enum(['fulcrum', 'fulcrum-pruned', 'electrs', 'electrs-pruned', 'public', 'rpc'])
 const defaults = { btc: 'fulcrum', xbt: 'electrs-pruned' } as const
 const settings = FileHelper.json(
   { base: sdk.volumes.main, subpath: '/electrum.json' },
   z.object({ btc, xbt }),
 )
-const fulcrum = { fulcrum: 'Local Fulcrum', 'fulcrum-pruned': 'Local Fulcrum (pruned)' }
+const local = {
+  fulcrum: 'Local Fulcrum',
+  'fulcrum-pruned': 'Local Fulcrum (pruned)',
+  electrs: 'Local Electrs',
+  'electrs-pruned': 'Local Electrs (pruned)',
+}
 const other = { public: 'Public Electrum servers', rpc: 'Local node (RPC)' }
 const nodes = { btc: 'bitcoind', xbt: 'knots-blake2b' } as const
 
@@ -30,15 +38,15 @@ export const selectElectrum = sdk.Action.withInput(
   }),
   sdk.InputSpec.of({
     btc: sdk.Value.select({ name: 'Bitcoin (BTC)', default: defaults.btc,
-      values: { ...fulcrum, electrs: 'Local Electrs', ...other } }),
+      values: { ...local, ...other } }),
     xbt: sdk.Value.select({ name: 'Bitcoin Blake2b (XBT)', default: defaults.xbt,
-      values: { ...fulcrum, 'electrs-pruned': 'Local Electrs', ...other } }),
+      values: { ...local, ...other } }),
   }),
   async () => (await settings.read().once()) ?? defaults,
   async ({ effects, input }) => {
     const selected = { btc: btc.parse(input.btc), xbt: xbt.parse(input.xbt) }
-    if (selected.btc === selected.xbt && selected.btc.startsWith('fulcrum'))
-      throw new Error('Each Fulcrum instance indexes one chain. Select a different server for the other wallet.')
+    if (selected.btc === selected.xbt && !['public', 'rpc'].includes(selected.btc))
+      throw new Error('Each local indexer serves one chain. Select a different server for the other wallet.')
     await sdk.SubContainer.withTemp(effects, { imageId: 'basicswap' }, data, 'check-servers', async sub => {
       const result = await sub.exec(['/usr/local/bin/bsx-admin', 'check-servers'], {
         user: '1000:1000', input: JSON.stringify(selected),

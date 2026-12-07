@@ -131,13 +131,19 @@ const upstreamSwapFixes = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const ammAlongsideOffers = VersionInfo.of({
   version: '0.1.0:20',
   releaseNotes: { en_US: 'Allow the AMM to post alongside manual offers for the same pair when enough funds remain.' },
   migrations: {},
 })
 
+const localIndexerChoices = VersionInfo.of({
+  version: '0.1.0:21',
+  releaseNotes: { en_US: 'Allow either local Electrs build for either wallet. An Electrs Pruned index of the Bitcoin chain can now serve BTC, and a locally indexed Blake2b chain can serve XBT. Set the pairing under Actions before relying on it.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
-  current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes],
+  current: localIndexerChoices,
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammAlongsideOffers],
 })
