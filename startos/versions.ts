@@ -215,13 +215,19 @@ const participantReporting = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const rpcParams = VersionInfo.of({
   version: '0.1.0:34',
   releaseNotes: { en_US: 'Fix startup with node RPC proxies that require an empty argument list. BasicSwap can now complete the XBT readiness check on these connections.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:35',
+  releaseNotes: { en_US: 'New mainnet installs report completed maker swaps by default. Upgrades preserve reporting preferences. Choose a separate key for each future v3 swap in General settings. Taker reporting and transaction IDs have separate opt-ins.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams],
 })
