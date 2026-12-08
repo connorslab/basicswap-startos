@@ -45,7 +45,7 @@ jobs:
         run: |
           run=(sudo podman run --rm --network none -e PYTHONPATH=/opt:/opt/runtime:/opt/basicswap)
           "${run[@]}" -v "$PWD/tests:/qa:ro" --entrypoint python "$BSX_PACKAGE_IMAGE_ID" -m unittest discover -s /qa
-          "${run[@]}" --entrypoint python "$BSX_PACKAGE_IMAGE_ID" -m unittest tests.basicswap.test_createoffers_state tests.basicswap.test_amm_config_api tests.basicswap.test_offer_tracking tests.basicswap.test_nostr_market tests.basicswap.test_xbt_electrum_balance
+          "${run[@]}" --entrypoint python "$BSX_PACKAGE_IMAGE_ID" -m unittest tests.basicswap.test_createoffers_state tests.basicswap.test_amm_config_api tests.basicswap.test_offer_tracking tests.basicswap.test_nostr_market tests.basicswap.test_nostr_lock_release tests.basicswap.test_xbt_electrum_balance
           "${run[@]}" --entrypoint cat "$BSX_PACKAGE_IMAGE_ID" /opt/basicswap/basicswap/static/js/modules/api-manager.js > "$RUNNER_TEMP/api-manager.js"
           BSX_CHART_API="$RUNNER_TEMP/api-manager.js" node --test tests/test_chart_requests.cjs
       - name: Pack and inspect the test build

@@ -203,13 +203,19 @@ const publicRecovery = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const transactionReferences = VersionInfo.of({
   version: '0.1.0:32',
   releaseNotes: { en_US: 'Makers can opt in to sharing XBT transaction references with future completed swap reports. General settings explains how those references link a public Nostr key to on-chain addresses. Sharing is off by default.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:33',
+  releaseNotes: { en_US: 'Either swap participant can report future completed XBT fills. Enable taker reporting in General settings. Charts count each shared fill once. On a stalled adaptor swap, the sender can retry a previously sent Nostr lock release after five minutes while the locks remain safe.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences],
 })
