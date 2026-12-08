@@ -44,7 +44,7 @@ const marketMaker = VersionInfo.of({
 const moneroSync = VersionInfo.of({
   version: '0.1.0:5',
   releaseNotes: {
-    en_US: 'Restore Monero wallet synchronization and show the walletâ€™s scan progress against the chain tip.',
+    en_US: 'Restore Monero wallet synchronization and show the walletÃ¢â‚¬â„¢s scan progress against the chain tip.',
   },
   migrations: {},
 })
@@ -167,13 +167,43 @@ const dailyChange = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const ammOrderbook = VersionInfo.of({
   version: '0.1.0:26',
   releaseNotes: { en_US: 'Fix AMM offers stopping when a matching order-book price is available.' },
   migrations: {},
 })
 
+const depositRecovery = VersionInfo.of({
+  version: '0.1.0:27',
+  releaseNotes: { en_US: 'Private test build. Preview BTC and XBT deposit recovery from the wallet, prefer XBT.live for XBT quotes, and opt in to individual Nostr fill reports in General settings.' },
+  migrations: {},
+})
+
+const sidedFills = VersionInfo.of({
+  version: '0.1.0:28',
+  releaseNotes: { en_US: 'Private test build. Completed swap reports include the maker side and support XBT/XMR. Enable the updated reporting format in General settings.' },
+  migrations: {},
+})
+
+const recoveryContrast = VersionInfo.of({
+  version: '0.1.0:29',
+  releaseNotes: { en_US: 'Private test build. Improve text and input contrast in the BTC and XBT wallet recovery panel.' },
+  migrations: {},
+})
+
+const guidedRecovery = VersionInfo.of({
+  version: '0.1.0:30',
+  releaseNotes: { en_US: 'Private test build. Check your current deposit address in one click and review the fee and receiving address before recovering funds.' },
+  migrations: {},
+})
+
+const current = VersionInfo.of({
+  version: '0.1.0:31',
+  releaseNotes: { en_US: 'Recover BTC or XBT sent to the other wallet and review the fee before sending. XBT.live has first priority for XBT quotes when enabled. Individual completed swap reports can be enabled in General settings and are off by default. New offers default to auto-accepting matching bids.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery],
 })
