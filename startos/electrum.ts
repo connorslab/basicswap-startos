@@ -2,7 +2,7 @@ import { FileHelper, z } from '@start9labs/start-sdk'
 import { data, sdk } from './sdk'
 
 const server = z.enum(['fulcrum', 'fulcrum-pruned', 'electrs', 'electrs-pruned', 'public', 'rpc'])
-const defaults = { btc: 'fulcrum', xbt: 'electrs-pruned' } as const
+const defaults = { btc: 'public', xbt: 'public' } as const
 const settings = FileHelper.json(
   { base: sdk.volumes.main, subpath: '/electrum.json' },
   z.object({ btc: server, xbt: server }),

@@ -3,20 +3,55 @@ from runtime.electrum_settings import DEFAULTS, configure_servers
 
 
 class WalletServersTest(unittest.TestCase):
-    def test_defaults_are_local_and_selections_are_independent(self):
+    def test_public_defaults_and_independent_local_selections(self):
         btc = {"electrum_clearnet_servers": ["btc.example:50002:s"]}
         config = {"chainclients": {"bitcoin": btc, "bitcoinblake2b": {}}}
+        self.assertEqual(DEFAULTS, {"btc": "public", "xbt": "public"})
         configure_servers(config, DEFAULTS)
-        configure_servers(config, DEFAULTS)
+        self.assertEqual(btc["electrum_clearnet_servers"], ["btc.example:50002:s"])
+        local = {"btc": "fulcrum", "xbt": "electrs-pruned"}
+        configure_servers(config, local)
+        configure_servers(config, local)
         self.assertEqual(btc["electrum_clearnet_servers"], ["fulcrum.startos:50001:t"])
         xbt = config["chainclients"]["bitcoinblake2b"]
         self.assertEqual(xbt["electrum_clearnet_servers"], ["electrs-pruned.startos:50001:t"])
         self.assertEqual(xbt["max_electrum_servers"], 1)
-        configure_servers(config, dict(DEFAULTS, btc="public"))
+        configure_servers(config, dict(local, btc="public"))
         self.assertEqual(btc, {"electrum_clearnet_servers": ["btc.example:50002:s"]})
         self.assertEqual(xbt["electrum_clearnet_servers"], ["electrs-pruned.startos:50001:t"])
         configure_servers(config, {"btc": "public", "xbt": "public"})
         self.assertEqual(xbt, {})
+
+    def test_upgrade_keeps_active_and_explicit_connections(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from preserve_wallet_servers import preserve
+
+        with TemporaryDirectory() as temp:
+            volume = Path(temp)
+            config = volume / "orderbook/data/basicswap.json"
+            config.parent.mkdir(parents=True)
+            target = volume / "electrum.json"
+            preserve(volume)
+            self.assertFalse(target.exists())
+            for wallet, expected in [
+                ({}, "public"),
+                ({"electrum_clearnet_servers": ["custom:50002:s"]}, "public"),
+                ({"connection_type": "rpc"}, "rpc"),
+                ({"startos_rpc_ready": True}, "rpc"),
+                ({"electrum_clearnet_servers": ["electrs-pruned.startos:50001:t"]}, "electrs-pruned"),
+            ]:
+                original = json.dumps({"chainclients": {"bitcoin": wallet, "bitcoinblake2b": {}}})
+                config.write_text(original)
+                preserve(volume)
+                self.assertEqual(json.loads(target.read_text()), {"btc": expected, "xbt": "public"})
+                target.unlink()
+                self.assertEqual(config.read_text(), original)
+            saved = '{"btc":"rpc", "xbt":"fulcrum-pruned"}'
+            target.write_text(saved)
+            preserve(volume)
+            self.assertEqual(target.read_text(), saved)
 
     def test_fulcrum_for_each_coin(self):
         for ticker, name in (("btc", "bitcoin"), ("xbt", "bitcoinblake2b")):

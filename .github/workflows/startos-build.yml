@@ -59,7 +59,7 @@ jobs:
           start-cli s9pk inspect dist/basicswap_x86_64.s9pk manifest > dist/manifest.json
           jq -e --arg commit "$(git rev-parse HEAD)" '.id == "basicswap" and .gitHash == $commit' dist/manifest.json
           start-cli s9pk inspect dist/basicswap_x86_64.s9pk cat images/x86_64/basicswap.squashfs > "$RUNNER_TEMP/runtime.squashfs"
-          for path in opt/runtime/service.py opt/basicswap/basicswap/interface/xbt/xbt.py; do
+          for path in opt/runtime/service.py opt/basicswap/basicswap/interface/btcb2/btcb2.py; do
             sudo podman run --rm --network none --entrypoint cat "$BSX_PACKAGE_IMAGE_ID" "/$path" > "$RUNNER_TEMP/tested-file"
             unsquashfs -cat "$RUNNER_TEMP/runtime.squashfs" "$path" | cmp "$RUNNER_TEMP/tested-file" -
           done

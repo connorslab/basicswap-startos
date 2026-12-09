@@ -12,7 +12,7 @@ This testing beta runs BasicSwap on x86_64 StartOS 0.4. The available XBT pairs 
 
 ## Connections
 
-BTC starts with local Fulcrum and XBT starts with local Electrs Pruned. In **Actions → BTC and XBT wallet servers**, both wallets offer **Local Fulcrum**, **Local Fulcrum (pruned)**, **Local Electrs**, **Local Electrs (pruned)**, **Public Electrum servers**, and **Local node (RPC)**. Install and sync an indexer built for the wallet's chain. Select a different service for each local wallet. BasicSwap verifies the chain before saving the selection and again at startup. The standard and BLAKE2b Fulcrum builds use the same StartOS package ID. Fulcrum Pruned has a separate ID and can run alongside either build.
+New installations use public Electrum servers for BTC and XBT. Upgrades keep each wallet connection. In **Actions → BTC and XBT wallet servers**, both wallets offer **Local Fulcrum**, **Local Fulcrum (pruned)**, **Local Electrs**, **Local Electrs (pruned)**, **Public Electrum servers**, and **Local node (RPC)**. Install and sync an indexer built for the wallet's chain. Select a different service for each local wallet. BasicSwap verifies the chain before saving the selection and again at startup. The standard and BLAKE2b Fulcrum builds use the same StartOS package ID. Fulcrum Pruned has a separate ID and can run alongside either build.
 
 ### Connect directly to your node
 
