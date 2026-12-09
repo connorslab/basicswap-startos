@@ -67,6 +67,36 @@ class TestXbtUpgrade(unittest.TestCase):
             migrate(self.path)
         self.assertFalse(list(self.path.parent.glob("before-xbt-id-*")))
 
+    def test_expired_unfunded_bids_migrate_with_history(self):
+        expired = int(BidStates.BID_EXPIRED)
+        with sqlite3.connect(self.path) as db:
+            db.execute("INSERT INTO bidstates(state_id,swap_ended) VALUES (?,1)", (expired,))
+            for state in (BidStates.BID_SENT, BidStates.BID_RECEIVED):
+                db.execute("INSERT INTO bids(offer_id,bid_id,state,expire_at) VALUES(?,?,?,1)",
+                           (b"ours", state.name.encode(), int(state)))
+        migrate(self.path)
+        migrate(self.path)
+        with sqlite3.connect(self.path) as db:
+            self.assertEqual(db.execute("SELECT state,active_ind FROM bids").fetchall(), [(expired,0)] * 2)
+        with sqlite3.connect(next(self.path.parent.glob("before-xbt-id-*.sqlite"))) as backup:
+            self.assertEqual({row[0] for row in backup.execute("SELECT state FROM bids")},
+                             {BidStates.BID_SENT, BidStates.BID_RECEIVED})
+
+    def test_unexpired_accepted_and_reserved_bids_block(self):
+        with sqlite3.connect(self.path) as db:
+            db.executemany("INSERT INTO bids(offer_id,bid_id,state,expire_at) VALUES(?,?,?,?)", [
+                (b"ours", b"live", BidStates.BID_SENT, int(time.time())+3600),
+                (b"ours", b"accepted", BidStates.BID_ACCEPTED, 1),
+                (b"ours", b"reserved", BidStates.BID_RECEIVED, 1),
+                (b"ours", b"otherwise-safe", BidStates.BID_RECEIVED, 1)])
+            db.execute("INSERT INTO wallet_locked_utxos(bid_id) VALUES(?)", (b"reserved",))
+            db.execute("INSERT INTO bidstates(state_id,swap_ended) VALUES (?,1)", (BidStates.BID_EXPIRED,))
+        with self.assertRaisesRegex(RuntimeError, r"BID_SENT \(1\), BID_RECEIVED \(1\), BID_ACCEPTED \(1\)"):
+            migrate(self.path)
+        with sqlite3.connect(self.path) as db:
+            self.assertEqual(db.execute("SELECT state FROM bids WHERE bid_id=?", (b"otherwise-safe",)).fetchone(),
+                             (BidStates.BID_RECEIVED,))
+
     def test_conflicting_state_rolls_back(self):
         with sqlite3.connect(self.path) as db:
             db.execute("INSERT INTO addresspool (coin_type) VALUES (?)", (int(Coins.BTCB2),))

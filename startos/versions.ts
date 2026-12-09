@@ -45,7 +45,7 @@ const marketMaker = VersionInfo.of({
 const moneroSync = VersionInfo.of({
   version: '0.1.0:5',
   releaseNotes: {
-    en_US: 'Restore Monero wallet synchronization and show the walletÃ¢â‚¬â„¢s scan progress against the chain tip.',
+    en_US: 'Restore Monero wallet synchronization and show the walletÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢s scan progress against the chain tip.',
   },
   migrations: {},
 })
@@ -246,7 +246,7 @@ const orderIcons = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const publicElectrum = VersionInfo.of({
   version: '0.1.0:39',
   releaseNotes: { en_US: 'New installations use public Electrum for BTC and XBT. Upgrades preserve wallet connections and keys. Before upgrading from XBT coin ID 23, finish pending swaps and revoke or let open XBT offers expire.' },
   migrations: { up: async ({ effects }) => {
@@ -257,7 +257,13 @@ const current = VersionInfo.of({
   } },
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:40',
+  releaseNotes: { en_US: 'The XBT upgrade can now expire unfunded bids that timed out before acceptance. If a bid still needs attention, the logs show its state and count.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams, reportingKeys, btcb2, orderBook, orderIcons],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams, reportingKeys, btcb2, orderBook, orderIcons, publicElectrum],
 })
