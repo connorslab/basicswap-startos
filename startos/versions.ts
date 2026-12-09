@@ -45,7 +45,7 @@ const marketMaker = VersionInfo.of({
 const moneroSync = VersionInfo.of({
   version: '0.1.0:5',
   releaseNotes: {
-    en_US: 'Restore Monero wallet synchronization and show the walletÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢s scan progress against the chain tip.',
+    en_US: 'Restore Monero wallet synchronization and show the walletÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢s scan progress against the chain tip.',
   },
   migrations: {},
 })
@@ -257,13 +257,19 @@ const publicElectrum = VersionInfo.of({
   } },
 })
 
-const current = VersionInfo.of({
+const bidExpiry = VersionInfo.of({
   version: '0.1.0:40',
   releaseNotes: { en_US: 'The XBT upgrade can now expire unfunded bids that timed out before acceptance. If a bid still needs attention, the logs show its state and count.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:41',
+  releaseNotes: { en_US: 'Preserves the XBT bid migration fix. The AMM now waits for the initial XBT Electrum wallet scan before making balance decisions.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams, reportingKeys, btcb2, orderBook, orderIcons, publicElectrum],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams, reportingKeys, btcb2, orderBook, orderIcons, publicElectrum, bidExpiry],
 })
