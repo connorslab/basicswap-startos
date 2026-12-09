@@ -263,13 +263,19 @@ const bidExpiry = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const balanceScan = VersionInfo.of({
   version: '0.1.0:41',
   releaseNotes: { en_US: 'Preserves the XBT bid migration fix. The AMM now waits for the initial XBT Electrum wallet scan before making balance decisions.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:42',
+  releaseNotes: { en_US: 'Wallet and price cards now show Bitcoin Blake2b (XBT). Balances use XBT. The readiness check identifies when the first XBT Electrum balance scan is still running.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams, reportingKeys, btcb2, orderBook, orderIcons, publicElectrum, bidExpiry],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams, reportingKeys, btcb2, orderBook, orderIcons, publicElectrum, bidExpiry, balanceScan],
 })

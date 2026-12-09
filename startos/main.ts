@@ -43,7 +43,8 @@ export const main = sdk.setupMain(async ({ effects }) => {
             { user: '1000:1000' },
             10_000,
           )
-          const message = result.stdout.toString().trim()
+          const message =
+            result.stdout.toString().trim() || result.stderr.toString().trim()
           return result.exitCode === 0
             ? { result: 'success', message }
             : {
