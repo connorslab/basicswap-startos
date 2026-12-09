@@ -22,7 +22,7 @@ from basicswap.basicswap_util import BidStates, strBidState
 spec = importlib.util.spec_from_file_location("worker", "/opt/basicswap/scripts/createoffers.py")
 worker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(worker)
-XBT, LTC = getCoinName(Coins.XBT), getCoinName(Coins.LTC)
+XBT, LTC = getCoinName(Coins.BTCB2), getCoinName(Coins.LTC)
 OFFER = "11" * 28
 BID = "22" * 28
 
@@ -55,7 +55,7 @@ class AMMTradingTest(unittest.TestCase):
         self.coins = [
             dict(id=int(coin), name=name, ticker=coin.name, min_amount="0.001",
                  max_amount="100000", decimal_places=8, active=True)
-            for coin, name in ((Coins.XBT, XBT), (Coins.LTC, LTC))
+            for coin, name in ((Coins.BTCB2, XBT), (Coins.LTC, LTC))
         ]
         self.market_offer = {
             "offer_id": OFFER, "coin_from": XBT, "coin_to": LTC, "amount_from": "20",
@@ -69,7 +69,7 @@ class AMMTradingTest(unittest.TestCase):
         self.identity = {}
         self.bid_state = BidStates.SWAP_COMPLETED
         self.active = []
-        self.wallets = {"XBT": 10, "LTC": 2}
+        self.wallets = {"BTCB2": 10, "LTC": 2}
         self.actions = []
         self.calls = []
         for attr, obj in (("coins_map", {c["name"]: c for c in self.coins}),
@@ -199,7 +199,7 @@ class AMMTradingTest(unittest.TestCase):
         worker.process_bids(self.args, self.config, {})
         self.assertEqual(Decimal(self.actions[0][1]["amount_from"]), Decimal("0.9998"))
         self.assertIn("wallets/LTC", self.calls)
-        self.assertNotIn("wallets/XBT", self.calls)
+        self.assertNotIn("wallets/BTCB2", self.calls)
 
     def test_size_respects_advertised_minimum_and_fixed_offers(self):
         for changes in ({"min_bid_amount": "1.0"}, {"amount_negotiable": False}):
