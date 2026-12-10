@@ -1,6 +1,7 @@
 """Reconcile one legacy XBT maker bid after a finalized Arc refund, offline."""
 
 import fcntl
+import hashlib
 import json
 import sqlite3
 import sys
@@ -144,6 +145,23 @@ def reconcile(path, arc, node):
                    (state, now, bid["states"] + pack_state(state, now), bid["bid_id"], BidStates.BID_ERROR))
 
 
+def load_existing_wallets(wallet, node):
+    name = "basicswap-xbt-" + hashlib.sha256((ROOT / "recovery-phrase").read_bytes().strip()).hexdigest()[:20]
+    names = (name, name + "-watch")
+    require((wallet.get("wallet_name"), wallet.get("watch_wallet_name")) == names,
+            "The configured wallet names differ from this installation's XBT wallets.")
+    node.verify()
+    existing = {w["name"] for w in node.call("listwalletdir")["wallets"]}
+    require(existing.issuperset(names), "An expected XBT wallet is missing from the node. Restore the original wallet from backup.")
+    for wallet_name in names:
+        if wallet_name not in node.call("listwallets"):
+            node.call("loadwallet", [wallet_name, True])
+        info = node.call("getwalletinfo", wallet=wallet_name)
+        require(info["walletname"] == wallet_name and info["descriptors"] and
+                info["private_keys_enabled"] == (wallet_name == name),
+                "The XBT node returned an unexpected wallet.")
+
+
 def main():
     with (ROOT / ".service.lock").open("a") as lock:
         try:
@@ -152,18 +170,21 @@ def main():
             raise Hold("Stop BasicSwap before running this action.")
         config = json.loads(CONFIG.read_text())
         coins = config["chainclients"]
-        require(coins["bitcoinblake2b"].get("coin_id") == 23 and
-                coins["bitcoinblake2b"].get("connection_type") == "rpc",
-                "This action requires a legacy XBT wallet using local node RPC.")
+        wallet = coins["bitcoinblake2b"]
+        require(wallet.get("connection_type") == "rpc", "Select local node RPC for the XBT wallet first.")
+        node = NodeRPC("xbt", json.loads((ROOT / "xbt-node-login").read_text()))
+        require(wallet.get("rpchost") == node.host and int(wallet.get("rpcport", 0)) == node.port,
+                "The XBT wallet must use the configured StartOS XBT node.")
+        if sys.argv[1:] == ["load-wallets"]:
+            load_existing_wallets(wallet, node)
+            print("Both configured XBT wallets are loaded. Start BasicSwap when ready.")
+            return
+        require(not sys.argv[1:], "Unknown recovery action.")
+        require(wallet.get("coin_id") == 23, "Only legacy XBT coin ID 23 requires this refund check.")
         require(not config.get("use_tor") and not coins["arc"].get("use_tor"),
                 "This offline action cannot use a Tor-routed Arc endpoint.")
         arc = ARCInterface(coins["arc"], "mainnet")
-        require(arc.onMainnetChain(),
-                "The Arc node must be on mainnet.")
-        node = NodeRPC("xbt", json.loads((ROOT / "xbt-node-login").read_text()))
-        wallet = coins["bitcoinblake2b"]
-        require(wallet.get("rpchost") == node.host and wallet.get("rpcport") == node.port,
-                "The XBT wallet must use the configured StartOS XBT node.")
+        require(arc.onMainnetChain(), "The Arc node must be on mainnet.")
         reconcile((DATA / "db.sqlite").resolve(strict=True), arc, node)
     print("Arc refund verified. No XBT payment was found. The original database was backed up and the bid recorded as refunded. Start BasicSwap to retry the upgrade.")
 

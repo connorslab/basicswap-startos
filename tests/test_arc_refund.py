@@ -1,16 +1,20 @@
+import hashlib
+import json
 import sqlite3
 import tempfile
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from coincurve import PublicKey
 from basicswap.db import create_db
 from basicswap.interface.evm.swapfactory import SwapFactory
+from basicswap.interface.evm.keys import commitment
+from xbt_upgrade import migrate
 from arc_refund import (
     BidStates, Coins, Concepts, EventLogTypes, Hold, SwapTypes,
-    hash160, pack_state, reconcile,
+    hash160, load_existing_wallets, pack_state, reconcile,
 )
 
 
@@ -33,13 +37,10 @@ class RefundCase(unittest.TestCase):
         self.arc.toWei.side_effect = lambda n: n * 10**10
         self.arc.rpc.get_block.return_value = {"number": 10}
         self.arc.rpc.get_receipt.return_value = {"status": 1, "transactionHash": b"lock", "blockNumber": 9}
-        self.contract.lock_swap_id.side_effect = lambda _: self.contract.swap_id(self.contract.make_swap.return_value)
         # Use the real contract encoding for the independently constructed receipt ID.
         actual = SwapFactory(Mock(), address)
-        from basicswap.interface.evm.keys import commitment
         saved = actual.make_swap(address, address, commitment(a), commitment(b), 1, 2, 3,
                                  500 * 10**10, int.from_bytes(self.bid, "big"))
-        self.contract.lock_swap_id.side_effect = None
         self.contract.lock_swap_id.return_value = actual.swap_id(saved)
         self.contract.stage.return_value = "COMPLETED"
         self.contract.call.return_value = refund
@@ -95,6 +96,16 @@ class RefundCase(unittest.TestCase):
             self.assertEqual(db.execute("SELECT state FROM bids").fetchone()[0], BidStates.BID_ERROR)
         self.contract.call.assert_called_once()
         self.assertEqual(self.contract.call.call_args.kwargs["block"], 10)
+        with sqlite3.connect(self.path) as db:
+            db.execute("INSERT INTO bidstates(state_id,swap_ended,swap_failed,in_progress,in_error) VALUES(?,0,1,0,0)",
+                       (BidStates.XMR_SWAP_FAILED_REFUNDED,))
+        config = self.path.with_name("basicswap.json")
+        config.write_text(json.dumps({"chainclients": {"bitcoinblake2b": {"coin_id": 23}}}))
+        migrate(self.path)
+        with sqlite3.connect(self.path) as db:
+            self.assertEqual(db.execute("SELECT coin_from FROM offers").fetchone()[0], Coins.BTCB2)
+            self.assertEqual(db.execute("SELECT state FROM bids").fetchone()[0], BidStates.XMR_SWAP_FAILED_REFUNDED)
+            self.assertEqual(db.execute("SELECT value FROM kv_int WHERE key='paperclip_xbt_wallet_key_index'").fetchone()[0],23)
 
     def test_claim_is_not_a_refund(self):
         self.contract.call.return_value = self.claim
@@ -120,3 +131,31 @@ class RefundCase(unittest.TestCase):
         with sqlite3.connect(self.path) as db:
             db.execute("INSERT INTO kv_string(key,value) VALUES(?,?)", ("b_lock_tx:" + self.bid.hex(),"signed"))
         self.assert_held()
+
+    def test_node_wallet_loading(self):
+        phrase = b"unit test fixture"
+        self.path.with_name("recovery-phrase").write_bytes(phrase)
+        name = "basicswap-xbt-" + hashlib.sha256(phrase).hexdigest()[:20]
+        settings = {"wallet_name": name, "watch_wallet_name": name + "-watch"}
+        existing = [name, name + "-watch"]
+        loaded = {name}
+        def call(method, params=None, wallet=None):
+            if method == "listwalletdir":
+                return {"wallets": [{"name": w} for w in existing]}
+            if method == "listwallets":
+                return list(loaded)
+            if method == "loadwallet":
+                self.assertEqual(params, [name + "-watch", True])
+                loaded.add(params[0])
+                return
+            if method == "getwalletinfo":
+                return {"walletname": wallet, "descriptors": True, "private_keys_enabled": wallet == name}
+            raise AssertionError(method)
+        self.node.call.side_effect = call
+        with patch("arc_refund.ROOT", self.path.parent):
+            load_existing_wallets(settings, self.node)
+            load_existing_wallets(settings, self.node)
+            self.assertEqual(sum(c.args[0]=="loadwallet" for c in self.node.call.call_args_list),1)
+            existing.pop()
+            with self.assertRaisesRegex(Hold, "missing"):
+                load_existing_wallets(settings, self.node)

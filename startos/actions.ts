@@ -158,27 +158,33 @@ const backupGuide = sdk.Action.withoutInput(
   }),
 )
 
-const reconcileRefund = sdk.Action.withoutInput(
-  'reconcile-arc-refund',
+function recoveryAction(loadWallets: boolean) {
+  const id = loadWallets ? 'reload-xbt-wallets' : 'reconcile-arc-refund'
+  return sdk.Action.withoutInput(
+  id,
   async () => ({
-    name: 'Verify a legacy Arc refund',
-    description: 'Unblock an XBT upgrade after a missing RPC wallet interrupted an XBT offer for USDC (Arc). Stop BasicSwap first. The Arc RPC and your synced XBT node must be online.',
-    warning: 'After verifying the Arc refund and checking for an XBT payment, this action backs up the swap database and marks the bid refunded.',
-    allowedStatuses: 'any', group: null, visibility: 'enabled', access: 'user',
+    name: loadWallets ? 'Reload XBT node wallets' : 'Verify a legacy Arc refund',
+    description: loadWallets ? 'Load the existing spending and watch-only wallets on your XBT node after a wallet RPC error.' : 'Unblock an XBT upgrade after a missing RPC wallet interrupted an XBT offer for USDC (Arc). The Arc RPC and your synced XBT node must be online.',
+    warning: loadWallets ? null : 'After verifying the Arc refund and checking for an XBT payment, this action backs up the swap database and marks the bid refunded.',
+    allowedStatuses: 'only-stopped', group: null, visibility: 'enabled', access: 'user',
   }),
   async ({ effects }) => {
-    const message = await sdk.SubContainer.withTemp(effects, { imageId: 'basicswap' }, data, 'reconcile-arc-refund', async sub => {
-      const result = await sub.exec(['/opt/venv/bin/python', '/opt/runtime/arc_refund.py'], { user: '1000:1000' }, 900_000)
+    const message = await sdk.SubContainer.withTemp(effects, { imageId: 'basicswap' }, data, id, async sub => {
+      const args = ['/opt/venv/bin/python', '/opt/runtime/arc_refund.py']
+      if (loadWallets) args.push('load-wallets')
+      const result = await sub.exec(args, { user: '1000:1000' }, 900_000)
       const message = result.stdout.toString().trim()
-      if (result.exitCode !== 0) throw new Error(message || 'The refund check could not finish.')
+      if (result.exitCode !== 0) throw new Error(message || 'The recovery action could not finish.')
       return message
     })
-    return { version: '1', title: 'Legacy Arc refund', message, result: null }
+    return { version: '1', title: loadWallets ? 'XBT node wallets' : 'Legacy Arc refund', message, result: null }
   },
 )
+}
 
 export const actions = sdk.Actions.of()
-  .addAction(reconcileRefund)
+  .addAction(recoveryAction(false))
+  .addAction(recoveryAction(true))
   .addAction(passwordAction('web-password'))
   .addAction(passwordAction('rotate-web-password'))
   .addAction(passwordAction('wallet-password'))

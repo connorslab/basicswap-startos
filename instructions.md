@@ -45,6 +45,10 @@ Use disposable wallets for initial testing.
 
 ## Upgrading an XBT wallet from coin ID 23
 
+If an XBT offer for USDC (Arc) reached the escrow lock and then failed with wallet RPC error `-18`, stop BasicSwap. In **Actions & Config**, choose **Reload XBT node wallets** to load the existing spending and watch-only wallets. If a wallet is missing from the XBT node, restore the original wallet before proceeding.
+
+If this bid blocks the upgrade, choose **Verify a legacy Arc refund** with the service stopped. This checks the sender's refund on Arc and looks for payments to the swap address in XBT block history and the mempool. After a verified refund with no XBT payment, the action backs up the database and records the bid as refunded. Start BasicSwap to continue the upgrade. If the escrow remains open, the USDC sender should check its refund status on their installation.
+
 The package now uses coin ID 22 for XBT. Before upgrading from ID 23, finish or recover pending XBT swaps and revoke your open XBT offers or let them expire. Make a full service-volume backup. The first startup identifies the old wallet from local records, saves a verified SQLite snapshot beside the database, and keeps the same XBT receive addresses. Create fresh offers once both peers have updated. Public offers from the previous ID cannot identify their chain reliably.
 
 The encrypted recovery download and the terminal recovery screen include the original XBT wallet derivation index for upgraded wallets. Record it with the recovery phrase. A full volume restore preserves it automatically. To recover from words alone, use the original package for that wallet or derive the original BasicSwap wallet root at `44445555h/1h/<saved index>/1` from the Particl master account. Returning to an older release requires the complete pre-update backup.
