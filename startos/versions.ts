@@ -281,13 +281,19 @@ const offerLabels = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const contractStatus = VersionInfo.of({
   version: '0.1.0:44',
   releaseNotes: { en_US: 'Contract escrow swap status, progress and deadline labels now use display tickers such as XBT and USDC. The API retains BTCB2 and USDC_ARC.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:45',
+  releaseNotes: { en_US: 'Smart Buy checks spendable Electrum outputs for Max and percentage bids, including before the first balance refresh. If Electrum is unavailable, the bid can be retried once the wallet is synced.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams, reportingKeys, btcb2, orderBook, orderIcons, publicElectrum, bidExpiry, balanceScan, walletLabels, offerLabels],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams, reportingKeys, btcb2, orderBook, orderIcons, publicElectrum, bidExpiry, balanceScan, walletLabels, offerLabels, contractStatus],
 })
