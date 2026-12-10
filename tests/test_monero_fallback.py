@@ -8,8 +8,8 @@ import setup_wallets as wallets
 
 
 class TestInitialEndpoint(unittest.TestCase):
-    primary = ("https://xmr.triplebit.org", 443)
-    fallback = ("https://us.node.monero.one", 443)
+    primary = ("https://us.node.monero.one", 443)
+    fallback = ("https://node.sethforprivacy.com", 443)
 
     def setUp(self):
         directory = tempfile.TemporaryDirectory()

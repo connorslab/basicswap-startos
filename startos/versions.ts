@@ -299,13 +299,19 @@ const settledRefunds = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const freshMoneroFallback = VersionInfo.of({
   version: '0.1.0:47',
   releaseNotes: { en_US: 'Fresh installations verify a second public Monero daemon if the default is unavailable or out of sync. Saved endpoints and existing wallets keep their selection.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:48',
+  releaseNotes: { en_US: 'Monero One is the default Monero daemon. A fresh wallet verifies Seth For Privacy as a fallback if needed. Explicitly selected nodes keep priority.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams, reportingKeys, btcb2, orderBook, orderIcons, publicElectrum, bidExpiry, balanceScan, walletLabels, offerLabels, contractStatus, smartBuy, settledRefunds],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams, reportingKeys, btcb2, orderBook, orderIcons, publicElectrum, bidExpiry, balanceScan, walletLabels, offerLabels, contractStatus, smartBuy, settledRefunds, freshMoneroFallback],
 })

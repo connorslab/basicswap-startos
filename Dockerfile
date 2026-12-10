@@ -1,4 +1,4 @@
-ARG RUNTIME_IMAGE=ghcr.io/connorslab/basicswap-runtime:0.19.5-paperclip.27@sha256:28d5bb1f89eacc3a9d437495d3c38e3665648f985db3f7be7838af1f4e275fe2
+ARG RUNTIME_IMAGE=ghcr.io/connorslab/basicswap-runtime:0.19.5-paperclip.28@sha256:c9abffaaf66e3671eea618b8a34adc1f5a52a3224e5fd638a2c57dcb4bc5cb88
 FROM ${RUNTIME_IMAGE} AS runtime
 
 FROM runtime AS adapter
