@@ -275,13 +275,19 @@ const walletLabels = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const offerLabels = VersionInfo.of({
   version: '0.1.0:43',
   releaseNotes: { en_US: 'Offer and bid details show Bitcoin Blake2b (XBT), and amounts use XBT. New mainnet installations report completed swaps as maker and taker, sign supported reports with a per-swap key, and share XBT transaction references for amount matching. Public references can link wallet activity. Change these options in Settings > General. Upgrades preserve existing choices.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:44',
+  releaseNotes: { en_US: 'Contract escrow swap status, progress and deadline labels now use display tickers such as XBT and USDC. The API retains BTCB2 and USDC_ARC.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams, reportingKeys, btcb2, orderBook, orderIcons, publicElectrum, bidExpiry, balanceScan, walletLabels],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams, reportingKeys, btcb2, orderBook, orderIcons, publicElectrum, bidExpiry, balanceScan, walletLabels, offerLabels],
 })
