@@ -14,3 +14,4 @@ COPY adapter/startos_login.py /overlay/ui/startos_login.py
 FROM runtime
 COPY --from=adapter /overlay/ /opt/basicswap/basicswap/
 COPY adapter/preserve_wallet_servers.py /opt/runtime/
+COPY adapter/arc_refund.py /opt/runtime/

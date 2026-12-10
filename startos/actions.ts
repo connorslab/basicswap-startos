@@ -158,7 +158,27 @@ const backupGuide = sdk.Action.withoutInput(
   }),
 )
 
+const reconcileRefund = sdk.Action.withoutInput(
+  'reconcile-arc-refund',
+  async () => ({
+    name: 'Verify a legacy Arc refund',
+    description: 'Unblock an XBT upgrade after a missing RPC wallet interrupted an XBT offer for USDC (Arc). Stop BasicSwap first. The Arc RPC and your synced XBT node must be online.',
+    warning: 'After verifying the Arc refund and checking for an XBT payment, this action backs up the swap database and marks the bid refunded.',
+    allowedStatuses: 'any', group: null, visibility: 'enabled', access: 'user',
+  }),
+  async ({ effects }) => {
+    const message = await sdk.SubContainer.withTemp(effects, { imageId: 'basicswap' }, data, 'reconcile-arc-refund', async sub => {
+      const result = await sub.exec(['/opt/venv/bin/python', '/opt/runtime/arc_refund.py'], { user: '1000:1000' }, 900_000)
+      const message = result.stdout.toString().trim()
+      if (result.exitCode !== 0) throw new Error(message || 'The refund check could not finish.')
+      return message
+    })
+    return { version: '1', title: 'Legacy Arc refund', message, result: null }
+  },
+)
+
 export const actions = sdk.Actions.of()
+  .addAction(reconcileRefund)
   .addAction(passwordAction('web-password'))
   .addAction(passwordAction('rotate-web-password'))
   .addAction(passwordAction('wallet-password'))
