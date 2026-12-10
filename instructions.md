@@ -43,8 +43,8 @@ For an orderly migration, settle or refund open swaps and withdraw outstanding o
 
 Use disposable wallets for initial testing.
 
-## Updating XBT to coin ID 23
+## Upgrading an XBT wallet from coin ID 23
 
-Let current XBT swaps finish and revoke your open XBT offers before updating. Make a full service-volume backup. The first startup identifies the old wallet from local records, saves a verified SQLite snapshot beside the database, and keeps the same XBT receive addresses. Create fresh offers once both peers have updated. Public offers from the previous ID cannot identify their chain reliably.
+The package now uses coin ID 22 for XBT. Before upgrading from ID 23, finish or recover pending XBT swaps and revoke your open XBT offers or let them expire. Make a full service-volume backup. The first startup identifies the old wallet from local records, saves a verified SQLite snapshot beside the database, and keeps the same XBT receive addresses. Create fresh offers once both peers have updated. Public offers from the previous ID cannot identify their chain reliably.
 
 The encrypted recovery download and the terminal recovery screen include the original XBT wallet derivation index for upgraded wallets. Record it with the recovery phrase. A full volume restore preserves it automatically. To recover from words alone, use the original package for that wallet or derive the original BasicSwap wallet root at `44445555h/1h/<saved index>/1` from the Particl master account. Returning to an older release requires the complete pre-update backup.
