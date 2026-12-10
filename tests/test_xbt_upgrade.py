@@ -67,6 +67,48 @@ class TestXbtUpgrade(unittest.TestCase):
             migrate(self.path)
         self.assertFalse(list(self.path.parent.glob("before-xbt-id-*")))
 
+    def add_failed_bid(self, state, in_progress):
+        with sqlite3.connect(self.path) as db:
+            db.execute("INSERT INTO bidstates(state_id,swap_ended,swap_failed,in_progress,in_error) "
+                       "VALUES (?,0,1,0,0)", (state,))
+            db.execute("INSERT INTO bids(offer_id,bid_id,state,in_progress) VALUES(?,?,?,?)",
+                       (b"ours", state.name.encode(), state, in_progress))
+
+    def test_settled_refund_and_swipe_remain_history(self):
+        states = (BidStates.XMR_SWAP_FAILED_REFUNDED, BidStates.XMR_SWAP_FAILED_SWIPED)
+        for state in states:
+            self.add_failed_bid(state, 0)
+        migrate(self.path)
+        migrate(self.path)
+        with sqlite3.connect(self.path) as db:
+            self.assertEqual(set(db.execute("SELECT state,in_progress FROM bids")), {(s, 0) for s in states})
+            self.assertEqual(db.execute("SELECT value FROM kv_int WHERE key='paperclip_xbt_wallet_key_index'").fetchone(), (23,))
+
+    def test_unconfirmed_recovery_still_blocks(self):
+        self.add_failed_bid(BidStates.XMR_SWAP_NOSCRIPT_TX_RECOVERED, 0)
+        with self.assertRaisesRegex(RuntimeError, "pending XBT bids"):
+            migrate(self.path)
+
+    def test_refund_requires_deactivation_and_no_outstanding_work(self):
+        state = BidStates.XMR_SWAP_FAILED_REFUNDED
+        self.add_failed_bid(state, 1)
+        with self.assertRaisesRegex(RuntimeError, "pending XBT bids"):
+            migrate(self.path)
+        with sqlite3.connect(self.path) as db:
+            db.execute("UPDATE bids SET in_progress=0")
+        for table, columns, values in (
+            ("actions", "linked_id,active_ind", "?,1"),
+            ("wallet_locked_utxos", "bid_id", "?"),
+            ("wallet_pending_txs", "bid_id", "?"),
+        ):
+            with self.subTest(table=table), sqlite3.connect(self.path) as db:
+                db.execute(f"INSERT INTO {table}({columns}) VALUES({values})", (state.name.encode(),))
+                db.commit()
+                with self.assertRaisesRegex(RuntimeError, "pending XBT bids"):
+                    migrate(self.path)
+                db.execute(f"DELETE FROM {table}")
+        self.assertEqual(self.config.read_text(), self.original)
+
     def test_expired_unfunded_bids_migrate_with_history(self):
         expired = int(BidStates.BID_EXPIRED)
         with sqlite3.connect(self.path) as db:

@@ -287,13 +287,19 @@ const contractStatus = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const smartBuy = VersionInfo.of({
   version: '0.1.0:45',
   releaseNotes: { en_US: 'Smart Buy checks spendable Electrum outputs for Max and percentage bids, including before the first balance refresh. If Electrum is unavailable, the bid can be retried once the wallet is synced.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:46',
+  releaseNotes: { en_US: 'Historical refunded or swiped XBT bids can now migrate from coin ID 23 after deactivation. Pending recovery work still blocks the upgrade.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams, reportingKeys, btcb2, orderBook, orderIcons, publicElectrum, bidExpiry, balanceScan, walletLabels, offerLabels, contractStatus],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams, reportingKeys, btcb2, orderBook, orderIcons, publicElectrum, bidExpiry, balanceScan, walletLabels, offerLabels, contractStatus, smartBuy],
 })
