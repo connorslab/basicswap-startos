@@ -4,7 +4,7 @@ This testing beta runs BasicSwap on x86_64 StartOS 0.4. The available XBT pairs 
 
 ## Choose what to report
 
-**Existing installations** keep their reporting preferences. To expand beyond XBT/BTC, XBT/XMR and XBT/USDC (Arc), open **Settings → General**, select **Include all trading pairs in future reports** and choose **Save reporting preference**. Only future settlements qualify. If reporting is off, enable the maker or taker reports you want to share.
+**Existing installations** keep their reporting preferences. To expand beyond XBT/BTC, XBT/XMR and XBT/USDC (Arc), open **Settings → General**, select **Include all trading pairs in future reports** and choose **Save reporting preference**. Only future settlements qualify. If reporting is off, turn on maker reporting first. Taker reporting is optional and requires maker reporting.
 
 **New mainnet installations** enable all 14 pairs, maker and taker reports, per-swap reporting keys and XBT transaction references by default. Transaction references apply only to pairs that include XBT. Public references can link reports to on-chain addresses. Review these choices before trading.
 
