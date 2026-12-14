@@ -4,6 +4,8 @@ BasicSwap for x86-64 StartOS 0.4 supports XBT/BTC, XBT/XMR, XBT/LTC, XBT/ETH and
 
 ## What runs on the device
 
+Completed swap reports can cover all 14 supported pairs. Upgrades retain the three original reporting markets until you opt in. See [reporting preferences and new installation defaults](instructions.md#choose-what-to-report).
+
 - BasicSwap uses the [Paperclip runtime engine](https://github.com/connorslab/basicswap/tree/dev) based on v0.19.5. The package carries the Nostr sender-address fix and a change that makes browser live updates use the same HTTPS service address.
 - BTC and XBT each support a local Electrum server, public Electrum servers or direct node RPC. XMR uses a local wallet RPC and a configurable restricted Monero node. Nostr is the only configured transport for offers and bids.
 - On the offers dashboard, select **Bitcoin Blake2b (XBT)** to chart its USD price. The 24-hour, six-month and one-year views use available observations for Bitcoin Blake2b. A longer range can show a shorter history when the source has fewer observations. [XBT.live market data](https://xbt.live/developers/)

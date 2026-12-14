@@ -323,13 +323,21 @@ const arcRefund = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const marketViews = VersionInfo.of({
   version: '0.1.0:51',
   releaseNotes: { en_US: 'See what you send and receive on offers, bids and swaps. Filter your own offers and compare trades with a recent market price when available. This update also speeds up long lists, refreshes cached scripts, reuses Electrum fee estimates and resumes Monero scans from the wallet height.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:52',
+  releaseNotes: {
+    en_US: 'Completed swap reports can cover all 14 supported pairs. Existing installations keep their preferences. To opt in, open Settings > General, select Include all trading pairs in future reports and save. New mainnet installations enable all pairs, maker and taker reports, per-swap keys and XBT transaction references by default. References apply only to XBT pairs and can reveal on-chain addresses.',
+  },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams, reportingKeys, btcb2, orderBook, orderIcons, publicElectrum, bidExpiry, balanceScan, walletLabels, offerLabels, contractStatus, smartBuy, settledRefunds, freshMoneroFallback, publicMoneroNodes, websocketRouting, arcRefund],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams, reportingKeys, btcb2, orderBook, orderIcons, publicElectrum, bidExpiry, balanceScan, walletLabels, offerLabels, contractStatus, smartBuy, settledRefunds, freshMoneroFallback, publicMoneroNodes, websocketRouting, arcRefund, marketViews],
 })
