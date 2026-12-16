@@ -45,7 +45,7 @@ const marketMaker = VersionInfo.of({
 const moneroSync = VersionInfo.of({
   version: '0.1.0:5',
   releaseNotes: {
-    en_US: 'Restore Monero wallet synchronization and show the walletÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¾ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢s scan progress against the chain tip.',
+    en_US: 'Restore Monero wallet synchronization and show wallet scan progress against the chain tip.',
   },
   migrations: {},
 })
@@ -329,7 +329,7 @@ const marketViews = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const allPairs = VersionInfo.of({
   version: '0.1.0:52',
   releaseNotes: {
     en_US: 'Completed swap reports can cover all 14 supported pairs. Existing installations keep their preferences. To opt in, open Settings > General, select Include all trading pairs in future reports and save. New mainnet installations enable all pairs, maker and taker reports, per-swap keys and XBT transaction references by default. References apply only to XBT pairs and can reveal on-chain addresses.',
@@ -337,7 +337,13 @@ const current = VersionInfo.of({
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:53',
+  releaseNotes: { en_US: 'BTC, LTC and XBT wallets using Electrum now clear confirmed sends from pending totals. Older sends are checked in small batches during background wallet refreshes. Unconfirmed sends stay pending, and failed lookups retry automatically. No wallet reset or rescan is needed.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams, reportingKeys, btcb2, orderBook, orderIcons, publicElectrum, bidExpiry, balanceScan, walletLabels, offerLabels, contractStatus, smartBuy, settledRefunds, freshMoneroFallback, publicMoneroNodes, websocketRouting, arcRefund, marketViews],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams, reportingKeys, btcb2, orderBook, orderIcons, publicElectrum, bidExpiry, balanceScan, walletLabels, offerLabels, contractStatus, smartBuy, settledRefunds, freshMoneroFallback, publicMoneroNodes, websocketRouting, arcRefund, marketViews, allPairs],
 })

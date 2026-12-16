@@ -2,6 +2,8 @@
 
 BasicSwap for x86-64 StartOS 0.4 supports XBT/BTC, XBT/XMR, XBT/LTC, XBT/ETH and XBT/USDC on Arc. The [operator instructions](instructions.md) cover setup, wallet unlock, and recovery.
 
+BTC, LTC and XBT wallets using Electrum now clear confirmed sends from pending totals. Older sends are checked in small batches during background wallet refreshes. Unconfirmed sends stay pending, and failed lookups retry automatically. No wallet reset or rescan is needed.
+
 ## What runs on the device
 
 Completed swap reports can cover all 14 supported pairs. Upgrades retain the three original reporting markets until you opt in. See [reporting preferences and new installation defaults](instructions.md#choose-what-to-report).
