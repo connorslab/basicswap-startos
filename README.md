@@ -2,7 +2,7 @@
 
 BasicSwap for x86-64 StartOS 0.4 supports XBT/BTC, XBT/XMR, XBT/LTC, XBT/ETH and XBT/USDC on Arc. The [operator instructions](instructions.md) cover setup, wallet unlock, and recovery.
 
-BasicSwap 0.19.6 improves swap recovery, Electrum fee handling and Nostr delivery. The AMM can replace offers as rates change. This release keeps XBT, existing reporting choices and offline Particl. Finish active swaps and back up the service before updating. The database upgrades from version 43 to 47.
+The order book now shows XBT in both directions of each Bitcoin Blake2b rate. Prices, wallet links and swap settings are unchanged. Finish active swaps and back up before updating.
 
 ## What runs on the device
 
