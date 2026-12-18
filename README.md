@@ -2,7 +2,7 @@
 
 BasicSwap for x86-64 StartOS 0.4 supports XBT/BTC, XBT/XMR, XBT/LTC, XBT/ETH and XBT/USDC on Arc. The [operator instructions](instructions.md) cover setup, wallet unlock, and recovery.
 
-The order book now shows XBT in both directions of each Bitcoin Blake2b rate. Prices, wallet links and swap settings are unchanged. Finish active swaps and back up before updating.
+The order book now retries missing XBT prices automatically when other quotes arrive first. The card shows N/A while waiting for a price. Finish active swaps and back up before updating.
 
 ## What runs on the device
 
