@@ -2,13 +2,13 @@
 
 BasicSwap for x86-64 StartOS 0.4 supports XBT/BTC, XBT/XMR, XBT/LTC, XBT/ETH and XBT/USDC on Arc. The [operator instructions](instructions.md) cover setup, wallet unlock, and recovery.
 
-The order book now retries missing XBT prices automatically when other quotes arrive first. The card shows N/A while waiting for a price. Finish active swaps and back up before updating.
+BasicSwap 0.19.7 improves Nostr bid delivery, lock checks, refunds and Electrum failover. New AMM offers default to four hours where supported. Includes Monero wallet RPC 0.18.5.5. Finish active swaps and back up before updating.
 
 ## What runs on the device
 
 Completed swap reports can cover all 14 supported pairs. Upgrades retain the three original reporting markets until you opt in. See [reporting preferences and new installation defaults](instructions.md#choose-what-to-report).
 
-- BasicSwap uses the [Paperclip runtime engine](https://github.com/connorslab/basicswap/tree/dev) based on v0.19.6. The package carries the Nostr sender-address fix and a change that makes browser live updates use the same HTTPS service address.
+- BasicSwap uses the [Paperclip runtime engine](https://github.com/connorslab/basicswap/tree/dev) based on v0.19.7. The package carries the Nostr sender-address fix and a change that makes browser live updates use the same HTTPS service address.
 - BTC and XBT each support a local Electrum server, public Electrum servers or direct node RPC. XMR uses a local wallet RPC and a configurable restricted Monero node. Nostr is the only configured transport for offers and bids.
 - On the offers dashboard, select **Bitcoin Blake2b (XBT)** to chart its USD price. The 24-hour, six-month and one-year views use available observations for Bitcoin Blake2b. A longer range can show a shorter history when the source has fewer observations. [XBT.live market data](https://xbt.live/developers/)
 - The local Particl wallet supplies deterministic keys for BasicSwap. Its daemon starts at genesis with networking disabled. A Linux process filter also blocks outgoing socket connections from that daemon. The wallet and offer screens expose the six trading wallets. The package rejects requests to deposit or trade using its internal Particl wallet.
