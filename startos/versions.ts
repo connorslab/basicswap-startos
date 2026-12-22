@@ -379,13 +379,19 @@ const lightWallets = VersionInfo.of({
   migrations: {},
 })
 
-const current = VersionInfo.of({
+const walletLayout60 = VersionInfo.of({
   version: '0.1.0:60',
   releaseNotes: { en_US: 'Keep XBT first and show all enabled wallets while balances load. Adds BCH, DOGE, DASH, FIRO and PIVX for XBT swaps with local signing on direct connections. Back up and finish active swaps before updating.' },
   migrations: {},
 })
 
+const current = VersionInfo.of({
+  version: '0.1.0:61',
+  releaseNotes: { en_US: 'Fix missing XBT spend references in completed USDC (Arc) and ETH swaps when transaction reporting is enabled. This applies to new redemptions and keeps your existing privacy settings. Finish active swaps and back up before updating.' },
+  migrations: {},
+})
+
 export const versionGraph = VersionGraph.of({
   current,
-  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams, reportingKeys, btcb2, orderBook, orderIcons, publicElectrum, bidExpiry, balanceScan, walletLabels, offerLabels, contractStatus, smartBuy, settledRefunds, freshMoneroFallback, publicMoneroNodes, websocketRouting, arcRefund, marketViews, allPairs, pendingSends, upstream0196, xbtRateLabels, xbtPriceRetry, upstream0197, headerSync, lightWallets],
+  other: [initial, walletLayout, priceChart, marketFeedIsolation, marketMaker, moneroSync, walletRecovery, upstream0195, privatePairs, setupWording, ammSafeguards, walletServerLabels, walletBackends, wireId, persistedWireId, nostrRevokes, orderbookControls, sellingCoinMinimum, upstreamSwapFixes, ammOffers, miningRewardMaturity, walletLogin, oracleSources, ammMarketInputs, dailyChange, ammOrderbook, depositRecovery, sidedFills, recoveryContrast, guidedRecovery, publicRecovery, transactionReferences, participantReporting, rpcParams, reportingKeys, btcb2, orderBook, orderIcons, publicElectrum, bidExpiry, balanceScan, walletLabels, offerLabels, contractStatus, smartBuy, settledRefunds, freshMoneroFallback, publicMoneroNodes, websocketRouting, arcRefund, marketViews, allPairs, pendingSends, upstream0196, xbtRateLabels, xbtPriceRetry, upstream0197, headerSync, lightWallets, walletLayout60],
 })
