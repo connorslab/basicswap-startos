@@ -1,6 +1,6 @@
 # BasicSwap for StartOS
 
-BasicSwap for x86-64 StartOS 0.4 supports XBT/BTC, XBT/XMR, XBT/LTC, XBT/ETH and XBT/USDC on Arc. The [operator instructions](instructions.md) cover setup, wallet unlock, and recovery.
+BasicSwap for x86-64 StartOS 0.4 supports XBT/BTC, XBT/XMR, XBT/LTC, XBT/ETH and XBT/USDC on Arc. Direct connections add XBT swaps with BCH, DOGE, DASH, FIRO and PIVX. The [operator instructions](instructions.md) cover setup, wallet unlock, and recovery.
 
 BasicSwap 0.19.7 improves Nostr bid delivery, lock checks, refunds and Electrum failover. New AMM offers default to four hours where supported. Includes Monero wallet RPC 0.18.5.5. Finish active swaps and back up before updating.
 
