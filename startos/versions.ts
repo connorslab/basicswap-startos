@@ -381,7 +381,7 @@ const lightWallets = VersionInfo.of({
 
 const current = VersionInfo.of({
   version: '0.1.0:60',
-  releaseNotes: { en_US: 'Fix the Wallets grid and show all enabled wallets while balances load. Adds BCH, DOGE, DASH, FIRO and PIVX for XBT swaps with local signing on direct connections. Back up and finish active swaps before updating.' },
+  releaseNotes: { en_US: 'Keep XBT first and show all enabled wallets while balances load. Adds BCH, DOGE, DASH, FIRO and PIVX for XBT swaps with local signing on direct connections. Back up and finish active swaps before updating.' },
   migrations: {},
 })
 
