@@ -139,7 +139,7 @@ const unlockWallets = sdk.Action.withInput(
   },
 )
 
-const backupGuide = sdk.Action.withoutInput(
+export const backupGuide = sdk.Action.withoutInput(
   'wallet-backup-guide',
   async () => ({
     name: 'Back up wallets',
@@ -153,7 +153,14 @@ const backupGuide = sdk.Action.withoutInput(
   async () => ({
     version: '1',
     title: 'Back up your BasicSwap wallets',
-    message: 'Open BasicSwap and choose Wallets → Back up wallets → Download encrypted backup. Save the wallet password separately using Actions → Show wallet password. For swap records, signed refunds and your Nostr identity, include BasicSwap in a StartOS backup.',
+    message: [
+      'Do this before you deposit any coins.',
+      '1. Open BasicSwap and choose Wallets → Back up wallets → Download encrypted backup. The file holds your 24 recovery words and your Monero restore height.',
+      '2. Run Actions → Show wallet password and save that password. It is the only thing that opens the file, and it is not the website password.',
+      '3. Keep the file and the password in two different places, both away from this server.',
+      '4. Include BasicSwap in a StartOS backup. The recovery words alone cannot restore open swaps, signed refunds or your Nostr identity.',
+      'To open the file later, use a free OpenPGP app: Gpg4win on Windows, GPG Suite on macOS, or gpg on Linux. The BasicSwap instructions show how.',
+    ].join('\n\n'),
     result: null,
   }),
 )

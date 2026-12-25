@@ -35,7 +35,21 @@ BasicSwap uses the local Particl wallet to derive swap and messaging keys. The w
 
 ## Backups and recovery
 
+Back up your wallets before you deposit any coins. A new installation shows this as a task on the service page.
+
 Open **Wallets → Back up wallets → Download encrypted backup** in BasicSwap. Save the file and keep the wallet password separately. Use **Actions → Show wallet password** in StartOS to retrieve it. The file protects the wallet recovery words and the original Monero scan height.
+
+### Open the encrypted backup
+
+`basicswap-wallet-recovery.asc` is a standard OpenPGP file, encrypted with the wallet password. Open it on a private computer:
+
+- **Windows:** install [Gpg4win](https://www.gpg4win.org), then right-click the file and choose **Decrypt and verify**.
+- **macOS:** install [GPG Suite](https://gpgtools.org), then right-click the file and choose **Services → OpenPGP: Decrypt File**.
+- **Linux:** run `gpg --decrypt basicswap-wallet-recovery.asc` in a terminal.
+
+Enter the wallet password, not the website password. The 24 recovery words are listed as `master_mnemonic`. The Linux command only displays them. The Windows and macOS apps save a decrypted copy, so delete that copy once you have checked the words.
+
+### Show the words on the server
 
 To see the words on the server, SSH into StartOS from a private terminal, then run these commands one at a time. The first opens the BasicSwap service shell. The second asks for confirmation before displaying the words. Record them in order, together with the Monero restore height, then exit the shell. [Start9's service terminal instructions](https://docs.start9.com/start-os/0.4.0.x/service-containers.html)
 
